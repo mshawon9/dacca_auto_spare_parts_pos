@@ -65,7 +65,7 @@ public class ProductServiceImpl implements ProductService {
         }
 
         ProductEntity entity = new ProductEntity();
-        entity.setName(buildCategoryProductName(category, request.getName()));
+        entity.setName(request.getName().trim());
         entity.setSpecLabel(trimToNull(request.getSpecLabel()));
         entity.setPosition(request.getPosition());
         entity.setDimension(trimToNull(request.getDimension()));
@@ -110,7 +110,7 @@ public class ProductServiceImpl implements ProductService {
             throw new DuplicateResourceException("Same brand cannot have duplicate part number");
         }
 
-        entity.setName(buildCategoryProductName(category, request.getName()));
+        entity.setName(request.getName().trim());
         entity.setSpecLabel(trimToNull(request.getSpecLabel()));
         entity.setPosition(request.getPosition());
         entity.setDimension(trimToNull(request.getDimension()));
@@ -707,17 +707,6 @@ public class ProductServiceImpl implements ProductService {
             return null;
         }
         return String.join(", ", alternativePartNumbers);
-    }
-
-    private String buildCategoryProductName(ProductCategoryEntity category, String productName) {
-        String name = productName == null ? "" : productName.trim();
-        String categoryName = category.getName().trim();
-
-        if (name.toLowerCase(Locale.ROOT).startsWith(categoryName.toLowerCase(Locale.ROOT) + " ")) {
-            return name;
-        }
-
-        return (categoryName + " " + name).trim();
     }
 
     private String resolveBarcode(ProductCategoryEntity category, String requestedBarcode, Long productId) {

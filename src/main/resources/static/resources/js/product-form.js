@@ -27,12 +27,6 @@ $(function () {
         const productFormPageData = $('#productFormPageData');
         const editMode = productFormPageData.data('edit-mode') === true;
         const currentProductId = productFormPageData.data('current-product-id') || null;
-        const categoriesForPrefix = $('#categoryId option').map(function () {
-            return { name: ($(this).text() || '').trim() };
-        }).get();
-        const categoryNames = (categoriesForPrefix || []).map(function (category) {
-            return category.name || '';
-        });
         let similarSearchTimer = null;
         let suppressCategoryChange = false;
         const placeholderImageUrl = '/img/placeholder-image.png';
@@ -128,30 +122,6 @@ $(function () {
 
         function selectedCategoryName() {
             return $category.val() ? (($category.find('option:selected').text() || '').trim()) : '';
-        }
-
-        function applyCategoryPrefixToName() {
-            const categoryName = selectedCategoryName();
-            const $name = $('#name');
-            let name = ($name.val() || '').trim();
-
-            if (!categoryName || !name) {
-                return;
-            }
-
-            $.each(categoryNames || [], function (_, existingCategoryName) {
-                const prefix = (existingCategoryName || '').trim();
-                if (prefix && name.toLowerCase().startsWith((prefix + ' ').toLowerCase())) {
-                    name = name.substring(prefix.length).trim();
-                    return false;
-                }
-            });
-
-            if (name.toLowerCase().startsWith((categoryName + ' ').toLowerCase())) {
-                return;
-            }
-
-            $name.val(categoryName + ' ' + name);
         }
 
         function updatePreview() {
@@ -393,7 +363,6 @@ $(function () {
             loadBrands($(this).val(), null);
             $barcode.val('');
             generateBarcode(false);
-            applyCategoryPrefixToName();
             updatePreview();
         });
 
@@ -645,7 +614,6 @@ $(function () {
         });
 
         $('#name').on('blur', function () {
-            applyCategoryPrefixToName();
             updatePreview();
         });
         $('#name, #dimension').on('input', updatePreview);
@@ -721,7 +689,6 @@ $(function () {
         });
 
         $('#productForm').on('submit', function () {
-            applyCategoryPrefixToName();
             syncAlternativePartNumbers();
         });
 

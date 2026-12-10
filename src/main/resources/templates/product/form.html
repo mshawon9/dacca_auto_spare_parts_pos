@@ -167,8 +167,8 @@
                                             <label for="name" class="form-label">Product Name <span class="text-danger">*</span></label>
                                             <input type="text" id="name" th:field="*{name}" class="form-control"
                                                    th:classappend="${#fields.hasErrors('name')} ? ' is-invalid' : ''"
-                                                   placeholder="Category will be added automatically">
-                                            <div class="form-text">When category is selected, it is added before the product name automatically.</div>
+                                                   placeholder="Enter product name">
+                                            <div class="form-text">Enter the product name only. Category is stored separately.</div>
                                             <div class="invalid-feedback" th:if="${#fields.hasErrors('name')}" th:errors="*{name}"></div>
                                         </div>
 

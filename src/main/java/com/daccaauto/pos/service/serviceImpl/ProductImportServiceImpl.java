@@ -204,7 +204,7 @@ public class ProductImportServiceImpl implements ProductImportService {
             );
             boolean updating = product.getId() != null;
 
-            product.setName(buildCategoryProductName(category, row.name));
+            product.setName(row.name.trim());
             product.setPosition(parsePosition(row.position));
             product.setDimension(trimToNull(row.dimension));
             product.setSku(trimToNull(row.sku));
@@ -755,7 +755,7 @@ public class ProductImportServiceImpl implements ProductImportService {
         String groupNameInput = row.productGroup == null || row.productGroup.isBlank()
             ? row.name
             : row.productGroup;
-        String groupName = buildCategoryProductName(category, groupNameInput);
+        String groupName = groupNameInput.trim();
         String normalizedKey = buildProductGroupKey(groupName, positionDisplayName(parsePosition(row.position)), row.dimension);
 
         return productGroupRepository.findByCategoryIdAndNormalizedKey(category.getId(), normalizedKey)
@@ -999,15 +999,6 @@ public class ProductImportServiceImpl implements ProductImportService {
 
     private Integer parseYear(String value) {
         return value == null || value.isBlank() ? null : Integer.valueOf(value.trim());
-    }
-
-    private String buildCategoryProductName(ProductCategoryEntity category, String productName) {
-        String name = productName == null ? "" : productName.trim();
-        String categoryName = category.getName().trim();
-        if (name.toLowerCase(Locale.ROOT).startsWith(categoryName.toLowerCase(Locale.ROOT) + " ")) {
-            return name;
-        }
-        return (categoryName + " " + name).trim();
     }
 
     private String buildCategoryBarcodePrefix(ProductCategoryEntity category) {

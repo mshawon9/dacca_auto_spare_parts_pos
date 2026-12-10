@@ -310,6 +310,7 @@
                                             Part No <span th:if="${sortBy == 'partNumber'}" class="small text-primary" th:text="${sortDir == 'asc' ? 'ASC' : 'DESC'}"></span>
                                         </a>
                                     </th>
+                                    <th>Category</th>
                                     <th>Brand</th>
                                     <th class="text-nowrap" style="width: 90px;">
                                         <a class="sortable-header"
@@ -326,7 +327,7 @@
                                 </thead>
                                 <tbody>
                                 <tr th:if="${#lists.isEmpty(products)}" class="empty-row">
-                                    <td colspan="10" class="text-center text-muted py-4">No products found.</td>
+                                    <td colspan="11" class="text-center text-muted py-4">No products found.</td>
                                 </tr>
                                 <tr th:each="item : ${products}">
                                     <td data-label="Image" class="product-image-cell">
@@ -357,6 +358,7 @@
                                         <small class="text-muted" th:if="${item.sku() != null}" th:text="${item.sku()}">SKU</small>
                                     </td>
                                     <td data-label="Part No" th:text="${item.partNumber()}">BP-1001</td>
+                                    <td data-label="Category" th:text="${item.categoryName()}">BRAKE PAD</td>
                                     <td data-label="Brand" th:text="${item.brandName()}">Brembo</td>
                                     <td data-label="Dimension" class="small text-muted text-nowrap" th:text="${item.dimension() != null ? item.dimension() : '-'}">38 X 25 X 9</td>
                                     <td data-label="Stock" class="text-end" th:text="${item.totalStockQuantity().stripTrailingZeros().toPlainString()}">10</td>
