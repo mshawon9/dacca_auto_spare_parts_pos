@@ -205,18 +205,32 @@ public class PurchaseOrderController {
 
     @GetMapping("/product-search")
     @ResponseBody
-    public java.util.List<ProductOption> searchProducts(@RequestParam String keyword) {
+    public java.util.List<ProductOption> searchProducts(@RequestParam String keyword,
+                                                       @RequestParam(required = false) Long supplierId) {
         if (keyword == null || keyword.trim().length() < 2) {
             return java.util.List.of();
         }
 
-        return productService.search(keyword.trim(), null, null, null, null, true)
+        var matches = productService.search(keyword.trim(), null, null, null, null, true);
+        if (matches.isEmpty() && supplierId != null) {
+            String escaped = keyword.trim().toLowerCase(java.util.Locale.ROOT)
+                .replace("!", "!!").replace("%", "!%").replace("_", "!_");
+            return productSupplierRepository.searchPurchaseSupplierCodes(supplierId, "%" + escaped + "%",
+                    PageRequest.of(0, 20)).stream()
+                .map(mapping -> new ProductOption(mapping.getProduct().getId(),
+                    mapping.getProduct().getName() + " | Brand: " + mapping.getProduct().getBrand().getName()
+                    + " | Part: " + mapping.getProduct().getPartNumber()
+                    + " | Category: " + mapping.getProduct().getCategory().getName()))
+                .toList();
+        }
+        return matches
             .stream()
             .limit(20)
             .map(product -> new ProductOption(
                 product.id(),
                 java.util.stream.Stream.of(
                         product.name(),
+                        "Category: " + product.categoryName(),
                         "Brand: " + product.brandName(),
                         "Part: " + product.partNumber()
                     )

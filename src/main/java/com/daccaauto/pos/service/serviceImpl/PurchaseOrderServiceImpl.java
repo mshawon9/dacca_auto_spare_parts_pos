@@ -261,7 +261,9 @@ public class PurchaseOrderServiceImpl implements PurchaseOrderService {
                                        BigDecimal unitPrice) {
         productSupplierRepository.findByProductIdAndSupplierId(product.getId(), supplier.getId())
             .ifPresentOrElse(existing -> {
-                existing.setSupplierProductCode(supplierProductCode);
+                if (supplierProductCode != null && !supplierProductCode.isBlank()) {
+                    existing.setSupplierProductCode(supplierProductCode);
+                }
                 existing.setPriceInput(unitPrice.toPlainString());
                 existing.setPriceValue(unitPrice);
                 existing.setCurrency("AED");

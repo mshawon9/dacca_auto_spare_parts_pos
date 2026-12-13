@@ -61,6 +61,7 @@ public class PurchaseInvoiceController {
     @PostMapping("/products")
     public PurchaseOrderController.ProductOption product(@Valid @RequestBody ProductCreateRequest request) {
         var product = products.create(request);
-        return new PurchaseOrderController.ProductOption(product.id(), product.name() + " | Brand: " + product.brandName() + " | Part: " + product.partNumber());
+        return new PurchaseOrderController.ProductOption(product.id(), product.name() + " | Category: " + product.categoryName()
+            + " | Brand: " + product.brandName() + " | Part: " + product.partNumber());
     }
 }

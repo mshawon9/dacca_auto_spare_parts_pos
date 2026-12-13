@@ -194,6 +194,22 @@
                     </div>
 
                     <div class="col-lg-5">
+                        <div class="card mb-3">
+                            <div class="card-header"><h3 class="card-title">Supplier Codes</h3></div>
+                            <div class="card-body p-0 table-responsive">
+                                <table class="table align-middle mb-0">
+                                    <thead><tr><th>Supplier</th><th>Supplier Code</th><th>Status</th></tr></thead>
+                                    <tbody>
+                                    <tr th:if="${#lists.isEmpty(supplierCodes)}"><td colspan="3" class="text-muted text-center py-3">No supplier codes saved yet.</td></tr>
+                                    <tr th:each="mapping : ${supplierCodes}">
+                                        <td th:text="${mapping.supplierName()}"></td>
+                                        <td class="fw-semibold text-break" th:text="${mapping.supplierProductCode() != null ? mapping.supplierProductCode() : '-'}"></td>
+                                        <td th:text="${mapping.active() ? 'Active' : 'Inactive'}"></td>
+                                    </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
                         <div class="card h-100">
                             <div class="card-header d-flex justify-content-between align-items-center">
                                 <h3 class="card-title mb-0">Part Numbers</h3>

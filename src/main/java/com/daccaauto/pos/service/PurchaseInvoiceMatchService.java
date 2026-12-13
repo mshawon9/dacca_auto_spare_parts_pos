@@ -18,8 +18,15 @@ import java.util.Locale;
 @Transactional(readOnly = true)
 public class PurchaseInvoiceMatchService {
     private final ProductRepository products;
+    private final com.daccaauto.pos.repository.ProductSupplierRepository supplierProducts;
     public record Query(@Size(max = 200) String name, @Size(max = 100) String partNumber,
-                        @Size(max = 100) String sku, @Size(max = 100) String brand) { }
+                        @Size(max = 100) String sku, @Size(max = 100) String brand,
+                        @jakarta.validation.constraints.Positive Long supplierId,
+                        @Size(max = 100) String supplierProductCode) {
+        public Query(String name, String partNumber, String sku, String brand) {
+            this(name, partNumber, sku, brand, null, null);
+        }
+    }
     public record Candidate(Long id, String text, String reason) { }
     public record Match(String status, List<Candidate> candidates) { }
 
@@ -28,17 +35,43 @@ public class PurchaseInvoiceMatchService {
         var exact = new LinkedHashMap<Long, Candidate>();
         String part = normalizePart(query.partNumber());
         String brand = query.brand() == null || query.brand().isBlank() ? null : query.brand().strip().toLowerCase(Locale.ROOT);
+        if (query.supplierId() != null && query.supplierProductCode() != null && !query.supplierProductCode().isBlank()) {
+            add(exact, supplierProducts.matchInvoiceSupplierCode(query.supplierId(),
+                normalizeSupplierCode(query.supplierProductCode()), page), null, "Supplier code");
+        }
         if (!part.isEmpty()) {
             add(exact, products.matchInvoicePart(part, brand, page), query.brand(), "Part number");
+            add(exact, products.matchInvoiceSku(query.partNumber().strip().toLowerCase(Locale.ROOT), brand, page),
+                query.brand(), "Invoice part number matches SKU");
+        }
+        String supplierCode = query.supplierProductCode() == null ? "" : query.supplierProductCode().strip().toLowerCase(Locale.ROOT);
+        if (!supplierCode.isEmpty()) {
+            add(exact, products.matchInvoicePart(normalizePart(supplierCode), brand, page), query.brand(), "Supplier code matches part number");
+            add(exact, products.matchInvoiceSku(supplierCode, brand, page), query.brand(), "Supplier code matches SKU");
+            add(exact, products.matchInvoiceBarcode(supplierCode, brand, page), query.brand(), "Supplier code matches barcode");
         }
         if (query.sku() != null && !query.sku().isBlank()) {
             add(exact, products.matchInvoiceSku(query.sku().strip().toLowerCase(Locale.ROOT), brand, page), query.brand(), "SKU");
         }
+        if (query.name() != null && !query.name().isBlank()) {
+            String invoiceName = query.name().strip().toLowerCase(Locale.ROOT);
+            add(exact, products.matchInvoicePart(normalizePart(invoiceName), brand, page),
+                query.brand(), "Invoice name matches part number");
+            if (query.supplierId() != null) {
+                add(exact, supplierProducts.matchInvoiceSupplierCode(query.supplierId(),
+                    normalizeSupplierCode(query.name()), page), null, "Supplier code from invoice name");
+            }
+        }
         if (!exact.isEmpty()) {
-            boolean clearMatch = exact.size() == 1 && (part.isEmpty() || exact.values().iterator().next().reason().equals("Part number"));
+            boolean clearMatch = exact.size() == 1 && (part.isEmpty() ||
+                !exact.values().iterator().next().reason().equals("SKU"));
             return new Match(clearMatch ? "MATCHED" : "CHOOSE_PRODUCT", List.copyOf(exact.values()));
         }
         var names = new LinkedHashMap<Long, Candidate>();
+        if (!supplierCode.isEmpty()) {
+            add(names, products.matchInvoiceName(supplierCode.replaceAll("\\s+", " "), brand, page),
+                query.brand(), "Supplier code matches product name - confirm product");
+        }
         if (query.name() != null && !query.name().isBlank()) {
             String name = query.name().strip().replaceAll("\\s+", " ").toLowerCase(Locale.ROOT);
             add(names, products.matchInvoiceName(name, brand, page), query.brand(), "Name (category prefix ignored) - confirm product");
@@ -61,6 +94,10 @@ public class PurchaseInvoiceMatchService {
         return value == null ? "" : value.replaceAll("[\\s\\-_/\\.]", "").toUpperCase(Locale.ROOT);
     }
 
+    static String normalizeSupplierCode(String value) {
+        return value == null ? "" : value.toLowerCase(Locale.ROOT).replaceAll("[\\s\\p{Z}]+", "");
+    }
+
     static String descriptionPattern(String value) {
         String normalized = java.text.Normalizer.normalize(value, java.text.Normalizer.Form.NFKC)
             .toLowerCase(Locale.ROOT).replaceAll("[^\\p{L}\\p{N}]+", " ").strip();
@@ -71,7 +108,8 @@ public class PurchaseInvoiceMatchService {
     }
 
     private String label(ProductEntity p) {
-        return p.getName() + " | Brand: " + p.getBrand().getName() + " | Part: " + p.getPartNumber()
+        return p.getName() + (p.getCategory() == null ? "" : " | Category: " + p.getCategory().getName())
+            + " | Brand: " + p.getBrand().getName() + " | Part: " + p.getPartNumber()
             + (p.getPosition() == null ? "" : " | " + p.getPosition().getDisplayName());
     }
 }

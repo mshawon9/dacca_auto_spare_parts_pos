@@ -41,6 +41,7 @@ import java.util.Set;
 public class ProductController {
 
     private final ProductService productService;
+    private final com.daccaauto.pos.service.ProductSupplierService productSupplierService;
     private final ProductImportService productImportService;
     private final ProductCategoryService productCategoryService;
     private final BrandCategoryService brandCategoryService;
@@ -165,6 +166,7 @@ public class ProductController {
     public String details(@PathVariable Long id, Model model) {
         ProductDetailsResponse details = productService.getDetails(id);
         model.addAttribute("details", details);
+        model.addAttribute("supplierCodes", productSupplierService.getByProductId(id));
         model.addAttribute("product", details.product());
         model.addAttribute("pageTitle", "Product Details");
         return "product/details";

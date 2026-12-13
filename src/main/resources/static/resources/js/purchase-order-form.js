@@ -43,7 +43,7 @@ $(function () {
                 dataType: 'json',
                 delay: 250,
                 data: function (params) {
-                    return { keyword: params.term || '' };
+                    return { keyword: params.term || '', supplierId: $('#supplierId').val() || null };
                 },
                 processResults: function (items) {
                     return {
@@ -169,6 +169,7 @@ $(function () {
         $(document).on('purchase:refresh-lines', function () { reindexLines(); calculateTotals(); });
 
         function loadSupplierProduct(row, supplierChanged) {
+            row.find('.supplier-code').removeClass('d-none');
             const supplierId = $('#supplierId').val();
             const productId = row.find('.line-product-id').val();
             if (supplierChanged) row.find('.supplier-code').val('');
@@ -178,20 +179,23 @@ $(function () {
             }
             $.get('/purchase-orders/supplier-product-code', {supplierId: supplierId, productId: productId})
                 .done(function (response) {
-                    if ($('#supplierId').val() !== supplierId || !row.closest(document.documentElement).length) return;
+                    if ($('#supplierId').val() !== supplierId || row.find('.line-product-id').val() !== productId || !row.closest(document.documentElement).length) return;
                     if (response.supplierProductCode && row.find('.supplier-code').val() === requestedCode && !requestedCode) {
                         row.find('.supplier-code').val(response.supplierProductCode);
                     }
                     if (response.priceValue && !row.find('.line-unit-price').val()) {
                         row.find('.line-unit-price').val(response.priceValue);
                     }
+                    const normalizeCode = value => String(value || '').toLowerCase().replace(/[\s\u00a0]+/g, '');
+                    row.find('.supplier-code').toggleClass('d-none', !!response.supplierProductCode &&
+                        normalizeCode(row.find('.supplier-code').val()) === normalizeCode(response.supplierProductCode));
                     calculateTotals();
                 });
         }
 
         $('#supplierId').on('change', function () {
             $('#purchaseLines tr').each(function () {
-                if (!$(this).is('[data-invoice-source]')) loadSupplierProduct($(this), true);
+                loadSupplierProduct($(this), !$(this).is('[data-invoice-source]'));
             });
             if ($('#productSelect').val()) {
                 $('#quickUnitPrice').val('');
@@ -199,6 +203,8 @@ $(function () {
                 loadQuickSupplierProduct($('#productSelect').val());
             }
         });
+
+        $(document).on('purchase:product-selected', function (_, row) { loadSupplierProduct(row); });
 
         $('#purchaseLines').on('input', '.line-quantity, .line-unit-price, .line-tax-percent', calculateTotals);
 

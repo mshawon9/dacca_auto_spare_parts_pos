@@ -15,6 +15,9 @@ public interface ProductRepository extends JpaRepository<ProductEntity, Long> {
 
     long countByActiveTrue();
 
+    @Query("select p from ProductEntity p join fetch p.brand b where p.active = true and lower(trim(p.barcode)) = :barcode and (:brand is null or lower(b.name) = :brand) order by p.id")
+    List<ProductEntity> matchInvoiceBarcode(String barcode, String brand, Pageable pageable);
+
     @Query("select p from ProductEntity p join fetch p.brand b where p.active = true and p.normalizedPartNumber = :part and (:brand is null or lower(b.name) = :brand) order by p.id")
     List<ProductEntity> matchInvoicePart(String part, String brand, Pageable pageable);
 

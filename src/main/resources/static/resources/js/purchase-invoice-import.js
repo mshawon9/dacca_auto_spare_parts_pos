@@ -44,7 +44,9 @@ $(function () {
     }
     function query(row) {
         return {name: lineValue(row, 'name'), partNumber: lineValue(row, 'partNumber'),
-            sku: lineValue(row, 'sku'), brand: lineValue(row, 'brand')};
+            sku: lineValue(row, 'sku'), brand: lineValue(row, 'brand'),
+            supplierId: $('#supplierId').val() ? Number($('#supplierId').val()) : null,
+            supplierProductCode: lineValue(row, 'supplierProductCode')};
     }
     function destroyRows() {
         $('#purchaseLines .invoice-product-select').each(function () {
@@ -85,7 +87,7 @@ $(function () {
         choice.select2({
             theme: 'bootstrap-5', width: '100%', allowClear: true, placeholder: 'Choose or search product', minimumInputLength: 0,
             ajax: {url: '/purchase-orders/product-search', dataType: 'json', delay: 300,
-                data: params => ({keyword: params.term || ''}),
+                data: params => ({keyword: params.term || '', supplierId: $('#supplierId').val() || null}),
                 transport: function (params, success, failure) {
                     if ((params.data.keyword || '').length < 2) {
                         success({local: true}); return {abort: function () {}};
@@ -102,9 +104,9 @@ $(function () {
             if (selected && selected.id) {
                 row.find('.product-label').text(selected.text);
                 row.find('.line-product-text').val(selected.text);
+                $(document).trigger('purchase:product-selected', [row]);
             }
             setRowStatus(row, this.value ? 'Product selected' : 'Choose product', !!this.value);
-            $('#invoiceReviewed').prop('checked', false);
             $(document).trigger('purchase:refresh-lines');
         });
         row.find('.invoice-recheck').on('click', () => matchRows([row]));
@@ -117,7 +119,7 @@ $(function () {
         if (working || !targets.length) return;
         targets = targets.filter(row => {
             const values = query(row);
-            const valid = Object.entries(values).every(([key, value]) => value.length <= (key === 'name' ? 200 : 100));
+            const valid = Object.entries(values).every(([key, value]) => key === 'supplierId' || value.length <= (key === 'name' ? 200 : 100));
             if (!valid) setRowStatus(row, 'Search or create product to resolve this item', false);
             return valid;
         });
@@ -210,7 +212,6 @@ $(function () {
         rows = batch.rows;
         rows.forEach(renderLine);
         $('#invoiceReview').prop('hidden', false);
-        $('#invoiceReviewed').prop('checked', false);
         message(demo ? 'SAMPLE DEMO filled into the PO. Review the sample supplier and items below.' :
             'Invoice details and items filled into the purchase form. Review products and amounts, then save.');
         totals();
@@ -278,14 +279,10 @@ $(function () {
         finally { busy(false); }
     });
     $('#invoiceMatchAll').on('click', () => matchRows(liveRows().filter(row => !row.find('.line-product-id').val())));
-    $('#invoiceId, #purchaseDate, #storeId').on('input change', () => $('#invoiceReviewed').prop('checked', false));
     $(document).on('purchase:totals-updated', totals);
-    $('#purchaseLines').on('input change', 'input', function () {
-        $('#invoiceReviewed').prop('checked', false);
-    });
     $('#supplierId').on('change', function () {
         if (this.value) $('#invoiceSupplierSuggestion').prop('hidden', true);
-        $('#invoiceReviewed').prop('checked', false);
+        matchRows(liveRows().filter(row => !row.find('.line-product-id').val()));
     });
     $(document).on('purchase:supplier-created', function () {
         $('#invoiceSupplierSuggestion').prop('hidden', true);
@@ -358,9 +355,9 @@ $(function () {
     });
     $('#invoiceProductPart').on('input', function () { this.value = this.value.replace(/\s+/g, ''); });
     $('#purchaseForm').on('submit', function (event) {
-        if (working || (liveRows().length && !$('#invoiceReviewed').is(':checked'))) {
+        if (working) {
             event.preventDefault();
-            $('#purchaseFormError').text('Review the extracted items and tick the invoice review confirmation before saving.').removeClass('d-none');
+            $('#purchaseFormError').text('Please wait for invoice processing to finish before saving.').removeClass('d-none');
             document.getElementById('purchaseForm').scrollIntoView({behavior: 'smooth', block: 'start'});
         }
     });
