@@ -203,7 +203,7 @@
                     <div class="mb-3">
                         <label for="returnLineId" class="form-label">Item <span class="text-danger">*</span></label>
                         <select id="returnLineId" name="lineId" class="form-select" required></select>
-                        <div class="form-text" id="returnLineHelp">Only items with remaining return quantity are shown.</div>
+                        <div class="form-text" id="returnLineHelp">Return quantity uses the original purchase unit (PC, CTN or SET). Stock is deducted in pieces.</div>
                     </div>
                     <div>
                         <label for="returnQuantity" class="form-label">Return Quantity <span class="text-danger">*</span></label>
@@ -221,6 +221,6 @@
 </div>
 
 <div th:replace="fragments/commonscripts :: commonscripts"/>
-<script src="/resources/js/purchase-order-list.js"></script>
+<script src="/resources/js/purchase-order-list.js?v=20261214-units"></script>
 </body>
 </html>

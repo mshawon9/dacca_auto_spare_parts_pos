@@ -80,6 +80,12 @@ $(function () {
                 const unitPrice = Number($(this).find('.line-unit-price').val()) || 0;
                 const taxPercent = Number($(this).find('.line-tax-percent').val()) || 0;
                 const subTotal = quantity * unitPrice;
+                const row = $(this);
+                const unit = row.find('.line-purchase-unit').val() || 'PC';
+                const pieces = Number(row.find('.line-pieces-per-unit').val());
+                row.find('.line-pieces-per-unit').prop('readonly', unit === 'PC');
+                row.find('.line-piece-cost').text(pieces > 0 ?
+                    (quantity * pieces) + ' PC stock | Cost/PC: ' + (unitPrice / pieces).toFixed(4) + ' (excl. VAT)' : 'Enter pieces per unit');
                 const taxAmount = subTotal * taxPercent / 100;
                 const lineTotal = subTotal + taxAmount;
                 subTotalAmount += subTotal;
@@ -114,7 +120,7 @@ $(function () {
             $.get('/purchase-orders/supplier-product-code', {supplierId: supplierId, productId: productId})
                 .done(function (response) {
                     if (response.priceValue && !$('#quickUnitPrice').val()) {
-                        $('#quickUnitPrice').val(response.priceValue);
+                        $('#quickUnitPrice').val(money(response.priceValue));
                         calculateQuickTotal();
                     }
                 });
@@ -129,6 +135,10 @@ $(function () {
                 '<input type="hidden" class="line-product-id" data-field="productId">' +
                 '<input type="hidden" class="line-product-text" data-field="productText">' +
                 '<div class="fw-semibold product-label purchase-product-label"></div>' +
+                '<div class="d-flex flex-wrap gap-2 mt-1 purchase-unit-fields">' +
+                '<label class="small">Unit<select class="form-select form-select-sm line-purchase-unit" data-field="purchaseUnit" aria-label="Purchase unit"><option value="">Select unit</option><option>PC</option><option>CTN</option><option>SET</option></select></label>' +
+                '<label class="small">Pieces/unit<input type="number" class="form-control form-control-sm line-pieces-per-unit" data-field="piecesPerUnit" min="1" max="1000000" step="1" value="1" aria-label="Pieces per purchase unit"></label></div>' +
+                '<div class="small text-muted line-piece-cost" aria-live="polite"></div>' +
                 '<button type="button" class="btn btn-link btn-sm line-options-toggle d-md-none" aria-expanded="false">Details</button>' +
                 '<input type="text" class="form-control form-control-sm supplier-code purchase-supplier-code mt-1" data-field="supplierProductCode" maxlength="100" aria-label="Supplier product code" placeholder="Supplier product code">' +
                 '</td>' +
@@ -147,6 +157,8 @@ $(function () {
             row.find('.line-quantity').val(imported ? imported.quantity : ($('#quickQuantity').val() || '1'));
             row.find('.line-unit-price').val(imported ? imported.unitPrice : ($('#quickUnitPrice').val() || ''));
             row.find('.line-tax-percent').val(imported ? imported.taxPercent : defaultTaxPercent.toFixed(2));
+            row.find('.line-purchase-unit').val(imported ? imported.purchaseUnit || '' : 'PC');
+            row.find('.line-pieces-per-unit').val(imported ? (imported.purchaseUnit === 'PC' ? 1 : imported.piecesPerUnit || '') : 1);
             if (imported) row.find('.supplier-code').val(imported.supplierProductCode || '');
             $('#purchaseLines').prepend(row);
             $('.purchase-lines-wrapper').scrollTop(0);
@@ -173,23 +185,25 @@ $(function () {
             const supplierId = $('#supplierId').val();
             const productId = row.find('.line-product-id').val();
             if (supplierChanged) row.find('.supplier-code').val('');
-            const requestedCode = row.find('.supplier-code').val();
             if (!supplierId || !productId) {
                 return;
             }
+            row.find('.supplier-code').addClass('d-none');
             $.get('/purchase-orders/supplier-product-code', {supplierId: supplierId, productId: productId})
                 .done(function (response) {
                     if ($('#supplierId').val() !== supplierId || row.find('.line-product-id').val() !== productId || !row.closest(document.documentElement).length) return;
-                    if (response.supplierProductCode && row.find('.supplier-code').val() === requestedCode && !requestedCode) {
+                    if (response.supplierProductCode && response.supplierProductCode.trim()) {
                         row.find('.supplier-code').val(response.supplierProductCode);
                     }
-                    if (response.priceValue && !row.find('.line-unit-price').val()) {
-                        row.find('.line-unit-price').val(response.priceValue);
+                    if (response.priceValue && row.find('.line-purchase-unit').val() === 'PC' && !row.find('.line-unit-price').val()) {
+                        row.find('.line-unit-price').val(money(response.priceValue));
                     }
-                    const normalizeCode = value => String(value || '').toLowerCase().replace(/[\s\u00a0]+/g, '');
-                    row.find('.supplier-code').toggleClass('d-none', !!response.supplierProductCode &&
-                        normalizeCode(row.find('.supplier-code').val()) === normalizeCode(response.supplierProductCode));
+                    row.find('.supplier-code').toggleClass('d-none', !!(response.supplierProductCode && response.supplierProductCode.trim()));
                     calculateTotals();
+                }).fail(function () {
+                    if ($('#supplierId').val() === supplierId && row.find('.line-product-id').val() === productId) {
+                        row.find('.supplier-code').removeClass('d-none');
+                    }
                 });
         }
 
@@ -206,7 +220,13 @@ $(function () {
 
         $(document).on('purchase:product-selected', function (_, row) { loadSupplierProduct(row); });
 
-        $('#purchaseLines').on('input', '.line-quantity, .line-unit-price, .line-tax-percent', calculateTotals);
+        $('#purchaseLines').on('change', '.line-purchase-unit', function () {
+            const row = $(this).closest('tr');
+            row.find('.line-pieces-per-unit').val(this.value === 'PC' ? 1 : '').prop('readonly', this.value === 'PC');
+            calculateTotals();
+            if (this.value !== 'PC') row.find('.line-pieces-per-unit').trigger('focus');
+        });
+        $('#purchaseLines').on('input', '.line-quantity, .line-unit-price, .line-tax-percent, .line-pieces-per-unit', calculateTotals);
 
         $('#purchaseLines').on('click', '.line-options-toggle', function () {
             const expanded = $(this).closest('tr').toggleClass('is-expanded').hasClass('is-expanded');
@@ -305,6 +325,11 @@ $(function () {
             $('#purchaseLines tr').each(function (index) {
                 const row = $(this);
                 const quantity = Number(row.find('.line-quantity').val());
+                const pieces = Number(row.find('.line-pieces-per-unit').val());
+                if (!['PC', 'CTN', 'SET'].includes(row.find('.line-purchase-unit').val()) || !Number.isInteger(pieces) || pieces < 1 || pieces > 1000000 ||
+                    (row.find('.line-purchase-unit').val() === 'PC' && pieces !== 1)) {
+                    error = error || 'Enter valid pieces per unit for item ' + (index + 1) + '.';
+                }
                 const price = Number(row.find('.line-unit-price').val());
                 const tax = Number(row.find('.line-tax-percent').val());
                 if (!row.find('.line-product-id').val()) error = error || 'Choose or create a product for item ' + (index + 1) + '.';
@@ -376,4 +401,7 @@ $(function () {
         reindexLines();
         calculateTotals();
         calculateQuickTotal();
+        $('#purchaseLines tr').each(function () {
+            if ($(this).find('.line-product-id').val()) loadSupplierProduct($(this));
+        });
     });

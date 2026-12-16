@@ -38,9 +38,9 @@ $(function () {
                         .find('td:eq(0) .fw-semibold').text(line.productName).end()
                         .find('td:eq(0) .small').text('Brand: ' + line.brandName + ' | Part: ' + line.partNumber).end()
                         .find('td:eq(1)').text(line.supplierProductCode || '-').end()
-                        .find('td:eq(2)').text(quantity(line.quantity)).end()
-                        .find('td:eq(3)').text(quantity(line.returnedQuantity)).end()
-                        .find('td:eq(4)').text(money(line.unitPrice)).end()
+                        .find('td:eq(2)').text(quantity(line.quantity) + ' ' + line.purchaseUnit + ' (' + line.piecesPerUnit + ' PC/unit)').end()
+                        .find('td:eq(3)').text(quantity(line.returnedQuantity) + ' ' + line.purchaseUnit).end()
+                        .find('td:eq(4)').text(money(line.unitPrice) + '/' + line.purchaseUnit + ' | ' + line.pieceCost + '/PC').end()
                         .find('td:eq(5)').text(money(line.taxAmount)).end()
                         .find('td:eq(6)').text(money(line.lineTotal)).end()
                         .appendTo('#poDetailsLines');
@@ -73,7 +73,7 @@ $(function () {
                 $.each(returnableLines, function (_, line) {
                     $('<option>', {
                         value: line.id,
-                        text: line.productName + ' | Brand: ' + line.brandName + ' | Part: ' + line.partNumber + ' | Returnable: ' + quantity(line.returnableQuantity)
+                        text: line.productName + ' | Brand: ' + line.brandName + ' | Part: ' + line.partNumber + ' | Returnable: ' + quantity(line.returnableQuantity) + ' ' + line.purchaseUnit
                     }).attr('data-max', line.returnableQuantity).appendTo('#returnLineId');
                 });
                 $('#returnSubmitButton').prop('disabled', false);

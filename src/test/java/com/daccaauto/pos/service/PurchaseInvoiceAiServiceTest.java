@@ -26,7 +26,7 @@ class PurchaseInvoiceAiServiceTest {
     private final PurchaseInvoiceAiService service = new PurchaseInvoiceAiService("demo", "", "gemini-3.1-flash-lite");
     private static final String LINE = """
             {"name":"Filter","partNumber":null,"sku":null,"brand":null,"category":null,
-             "supplierProductCode":null,"quantity":2,"unitPrice":12.34,"taxPercent":5}
+             "supplierProductCode":null,"quantity":2,"unitPrice":12.34,"taxPercent":5,"purchaseUnit":"PC","piecesPerUnit":1}
             """;
     private static String invoice(String lines) {
         return """
@@ -64,6 +64,17 @@ class PurchaseInvoiceAiServiceTest {
         assertEquals("Dubai", result.supplierAddress());
         assertEquals("123456789", result.supplierTrnNumber());
         assertEquals(result, service.parseAnthropicResponse(anthropicEnvelope(json, "end_turn")));
+    }
+
+    @Test void extractsPackageUnitsWithoutInventingMissingPackSizes() {
+        String carton = invoice(LINE.replace("\"purchaseUnit\":\"PC\"", "\"purchaseUnit\":\"CTN\"")
+            .replace("\"piecesPerUnit\":1", "\"piecesPerUnit\":12"));
+        var line = service.parseResponse(envelope(carton, "STOP")).lines().getFirst();
+        assertEquals("CTN", line.purchaseUnit());
+        assertEquals(new BigDecimal("12"), line.piecesPerUnit());
+        var unknown = service.parseResponse(envelope(carton.replace("\"piecesPerUnit\":12", "\"piecesPerUnit\":null"), "STOP"));
+        assertNull(unknown.lines().getFirst().piecesPerUnit());
+        assertTrue(unknown.warnings().stream().anyMatch(w -> w.contains("piecesPerUnit")));
     }
 
     @Test void demoIsExplicitAndNeverUsedForExtraction() {

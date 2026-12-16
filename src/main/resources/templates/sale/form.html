@@ -260,7 +260,7 @@
                                     <div class="form-control form-control-sm bg-light text-end" id="availableStock">0</div>
                                 </div>
                                 <div class="col-lg-1">
-                                    <label class="form-label">Cost</label>
+                                    <label class="form-label">Cost/PC</label>
                                     <div class="form-control form-control-sm bg-light text-end" id="lastCostPrice">-</div>
                                 </div>
                                 <div class="col-lg-2 d-grid">
@@ -270,6 +270,7 @@
                                 </div>
                             </div>
                             <div class="small text-muted mt-1">Price source: <strong id="priceSource">-</strong></div>
+                            <div class="small text-muted mt-1" id="purchaseUnitCost" aria-live="polite"></div>
                         </div>
                         <div class="card-body p-0">
                             <div class="table-responsive" style="min-height: 390px;">
@@ -497,7 +498,7 @@
 <div th:replace="fragments/commonscripts :: commonscripts"/>
 <script src="/resources/js/select2.min.js"></script>
 <div id="saleFormPageData" class="d-none" th:attr="data-draft-id=${draft != null ? draft.id() : null},data-default-store-id=${draft != null ? draft.storeId() : null},data-success-message=${successMessage},data-error-message=${errorMessage},data-completed-invoice-no=${completedInvoiceNo},data-completed-invoice-pdf-url=${completedInvoicePdfUrl}"></div>
-<script src="/resources/js/sale-form.js"></script>
+<script src="/resources/js/sale-form.js?v=20261214-units"></script>
 <script src="/resources/js/html5-qrcode.min.js"></script>
 <script src="/resources/js/qrcode.min.js"></script>
 <script src="/resources/js/sale-camera.js"></script>

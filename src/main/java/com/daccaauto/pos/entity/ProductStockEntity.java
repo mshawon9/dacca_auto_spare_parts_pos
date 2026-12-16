@@ -44,6 +44,6 @@ public class ProductStockEntity extends BaseEntity {
     @Column(name = "selling_price", precision = 19, scale = 2)
     private BigDecimal sellingPrice;
 
-    @Column(name = "cost_price", precision = 19, scale = 2)
+    @Column(name = "cost_price", precision = 19, scale = 4)
     private BigDecimal costPrice;
 }

@@ -61,6 +61,10 @@ public class PurchaseOrderRequest {
 
         private BigDecimal quantity;
 
+        private com.daccaauto.pos.entity.PurchaseUnit purchaseUnit = com.daccaauto.pos.entity.PurchaseUnit.PC;
+
+        private Integer piecesPerUnit = 1;
+
         private BigDecimal unitPrice;
 
         private BigDecimal taxPercent;

@@ -3,7 +3,7 @@
 <div th:replace="fragments/head :: head"></div>
 <head/>
 <body class="layout-fixed sidebar-expand-lg sidebar-mini bg-body-tertiary purchase-entry-page">
-<link rel="stylesheet" href="/resources/css/purchase-order-form.css">
+<link rel="stylesheet" href="/resources/css/purchase-order-form.css?v=20261214-centered-inputs">
 <div class="app-wrapper">
     <div th:replace="fragments/topmenu :: topmenu"></div>
     <div th:replace="fragments/menusidebar :: menusidebar"></div>
@@ -180,6 +180,7 @@
                         </div>
                         </div>
                         <div class="card-body p-0 border-top">
+                            <div class="small text-muted px-3 py-2">Qty and price use the selected unit. Set pieces per CTN/SET in each row. Inventory is always stored in PC.</div>
                             <div class="purchase-lines-wrapper" role="region" aria-label="Purchase items" tabindex="0">
                                 <table class="table table-sm table-hover align-middle mb-0" id="purchaseLineTable">
                                     <colgroup>
@@ -189,7 +190,7 @@
                                     <tr>
                                         <th class="ps-3">Product</th>
                                         <th class="text-end">Qty</th>
-                                        <th class="text-end">Unit Price</th>
+                                        <th class="text-end">Price / Unit</th>
                                         <th class="text-end">Gross</th>
                                         <th class="text-end">VAT %</th>
                                         <th class="text-end">VAT</th>
@@ -204,6 +205,13 @@
                                             <input type="hidden" class="line-product-id" data-field="productId" th:value="${line.productId}">
                                             <input type="hidden" class="line-product-text" data-field="productText" th:value="${line.productText}">
                                             <div class="fw-semibold product-label purchase-product-label" th:text="${line.productText}">Selected product</div>
+                                            <div class="d-flex flex-wrap gap-2 mt-1 purchase-unit-fields">
+                                                <label class="small">Unit<select class="form-select form-select-sm line-purchase-unit" data-field="purchaseUnit" aria-label="Purchase unit">
+                                                    <option th:each="unit : ${T(com.daccaauto.pos.entity.PurchaseUnit).values()}" th:value="${unit}" th:text="${unit}" th:selected="${line.purchaseUnit == unit}"></option>
+                                                </select></label>
+                                                <label class="small">Pieces/unit<input type="number" class="form-control form-control-sm line-pieces-per-unit" data-field="piecesPerUnit" min="1" max="1000000" step="1" th:value="${line.piecesPerUnit}" aria-label="Pieces per purchase unit"></label>
+                                            </div>
+                                            <div class="small text-muted line-piece-cost" aria-live="polite"></div>
                                             <button type="button" class="btn btn-link btn-sm line-options-toggle d-md-none" aria-expanded="false">Details</button>
                                             <input type="text" class="form-control form-control-sm supplier-code purchase-supplier-code mt-1"
                                                    data-field="supplierProductCode" maxlength="100"
@@ -309,9 +317,9 @@
 <script src="/resources/js/select2.min.js"></script>
 <div id="purchaseOrderPageData" class="d-none" th:attr="data-default-tax-percent=${defaultTaxPercent},data-ai-timeout-seconds=${invoiceAiTimeoutSeconds}"></div>
 <script src="/resources/js/purchase-date.js"></script>
-<script src="/resources/js/purchase-order-form.js"></script>
+<script src="/resources/js/purchase-order-form.js?v=20261216-supplier-code"></script>
 <script src="/resources/js/qrcode.min.js"></script>
 <script src="/resources/js/purchase-supplier.js"></script>
-<script src="/resources/js/purchase-invoice-import.js?v=20261213-1"></script>
+<script src="/resources/js/purchase-invoice-import.js?v=20261216-supplier-code"></script>
 </body>
 </html>

@@ -7,6 +7,7 @@ import com.daccaauto.pos.exception.ResourceNotFoundException;
 import com.daccaauto.pos.repository.*;
 import com.daccaauto.pos.service.OrderTodoService;
 import com.daccaauto.pos.service.PurchaseOrderService;
+import com.daccaauto.pos.service.PurchaseUnits;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
@@ -79,7 +80,7 @@ public class PurchaseOrderServiceImpl implements PurchaseOrderService {
 
         List<PurchaseOrderLineEntity> oldLines = new ArrayList<>(order.getLines());
         for (PurchaseOrderLineEntity oldLine : oldLines) {
-            decreaseStock(order.getStore(), oldLine.getProduct(), oldLine.getQuantity(),
+            decreaseStock(order.getStore(), oldLine.getProduct(), PurchaseUnits.stockQuantity(oldLine.getQuantity(), oldLine.getPiecesPerUnit()),
                 "Purchase invoice " + order.getInvoiceId() + " edit reversal");
         }
 
@@ -131,6 +132,8 @@ public class PurchaseOrderServiceImpl implements PurchaseOrderService {
             requestLine.setProductText(buildProductDisplayName(line.getProduct()));
             requestLine.setSupplierProductCode(line.getSupplierProductCode());
             requestLine.setQuantity(line.getQuantity());
+            requestLine.setPurchaseUnit(line.getPurchaseUnit());
+            requestLine.setPiecesPerUnit(line.getPiecesPerUnit());
             requestLine.setUnitPrice(line.getUnitPrice());
             requestLine.setTaxPercent(line.getTaxPercent());
             lines.add(requestLine);
@@ -161,7 +164,7 @@ public class PurchaseOrderServiceImpl implements PurchaseOrderService {
             throw new DuplicateResourceException("Return quantity cannot be more than available return quantity");
         }
 
-        decreaseStock(line.getPurchaseOrder().getStore(), line.getProduct(), quantity,
+        decreaseStock(line.getPurchaseOrder().getStore(), line.getProduct(), PurchaseUnits.stockQuantity(quantity, line.getPiecesPerUnit()),
             "Purchase invoice " + line.getPurchaseOrder().getInvoiceId() + " return");
         line.setReturnedQuantity(returned.add(quantity));
         purchaseOrderLineRepository.save(line);
@@ -206,6 +209,8 @@ public class PurchaseOrderServiceImpl implements PurchaseOrderService {
             orderLine.setProduct(product);
             orderLine.setSupplierProductCode(line.supplierProductCode());
             orderLine.setQuantity(line.quantity());
+            orderLine.setPurchaseUnit(line.purchaseUnit());
+            orderLine.setPiecesPerUnit(line.piecesPerUnit());
             orderLine.setReturnedQuantity(BigDecimal.ZERO.setScale(QUANTITY_SCALE));
             orderLine.setUnitPrice(line.unitPrice());
             orderLine.setTaxPercent(line.taxPercent());
@@ -213,8 +218,10 @@ public class PurchaseOrderServiceImpl implements PurchaseOrderService {
             orderLine.setLineTotal(lineTotal);
             order.getLines().add(orderLine);
 
-            upsertSupplierProduct(supplier, product, line.supplierProductCode(), line.unitPrice());
-            increaseStock(store, product, line.quantity(), line.unitPrice(), "Purchase invoice " + invoiceId);
+            BigDecimal pieceCost = PurchaseUnits.pieceCost(line.unitPrice(), line.piecesPerUnit());
+            upsertSupplierProduct(supplier, product, line.supplierProductCode(), pieceCost);
+            increaseStock(store, product, PurchaseUnits.stockQuantity(line.quantity(), line.piecesPerUnit()),
+                pieceCost, "Purchase invoice " + invoiceId);
         }
         order.setTotal(total.setScale(PRICE_SCALE, RoundingMode.HALF_UP));
     }
@@ -233,6 +240,10 @@ public class PurchaseOrderServiceImpl implements PurchaseOrderService {
                 throw new DuplicateResourceException("Product is required for every purchase row");
             }
             BigDecimal quantity = normalizeQuantity(line.getQuantity());
+            var purchaseUnit = line.getPurchaseUnit();
+            if (purchaseUnit == null) throw new DuplicateResourceException("Select PC, CTN or SET for every purchase item");
+            int piecesPerUnit = PurchaseUnits.validate(purchaseUnit, line.getPiecesPerUnit());
+            PurchaseUnits.stockQuantity(quantity, piecesPerUnit);
             BigDecimal unitPrice = normalizePrice(line.getUnitPrice());
             BigDecimal taxPercent = normalizeTaxPercent(line.getTaxPercent());
             if (quantity.compareTo(BigDecimal.ZERO) <= 0) {
@@ -249,7 +260,9 @@ public class PurchaseOrderServiceImpl implements PurchaseOrderService {
                 trimToNull(line.getSupplierProductCode()),
                 quantity,
                 unitPrice,
-                taxPercent
+                taxPercent,
+                purchaseUnit,
+                piecesPerUnit
             ));
         }
         return lines;
@@ -460,7 +473,10 @@ public class PurchaseOrderServiceImpl implements PurchaseOrderService {
                     line.getUnitPrice(),
                     line.getTaxPercent(),
                     line.getTaxAmount(),
-                    line.getLineTotal()
+                    line.getLineTotal(),
+                    line.getPurchaseUnit().name(),
+                    line.getPiecesPerUnit(),
+                    PurchaseUnits.pieceCost(line.getUnitPrice(), line.getPiecesPerUnit())
                 );
             })
             .toList();
@@ -499,7 +515,9 @@ public class PurchaseOrderServiceImpl implements PurchaseOrderService {
         String supplierProductCode,
         BigDecimal quantity,
         BigDecimal unitPrice,
-        BigDecimal taxPercent
+        BigDecimal taxPercent,
+        PurchaseUnit purchaseUnit,
+        int piecesPerUnit
     ) {
     }
 }

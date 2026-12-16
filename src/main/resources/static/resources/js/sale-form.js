@@ -175,6 +175,7 @@ $(function () {
                                 text: item.text,
                                 stockQuantity: item.stockQuantity,
                                 lastCostPrice: item.lastCostPrice,
+                                purchaseCost: item.purchaseCost,
                                 sellingPrice: item.sellingPrice,
                                 customerPrice: item.customerPrice
                             };
@@ -191,12 +192,26 @@ $(function () {
             }
         });
 
+        function updatePurchaseUnitCost() {
+            const cost = selectedProduct && selectedProduct.purchaseCost;
+            let text = cost ? 'Last purchase (excl. VAT): ' + cost.pricePerUnit + '/' + cost.unit +
+                ' | ' + cost.piecesPerUnit + ' PC/' + cost.unit + ' | ' + cost.pricePerPiece + '/PC. Sale quantity is in PC.' : '';
+            const sellingPrice = Number($('#quickUnitPrice').val());
+            if (cost && cost.unit !== 'PC' && sellingPrice > 0) {
+                text += ' Selling total for 1 ' + cost.unit + ': ' + money(sellingPrice * cost.piecesPerUnit) +
+                    ' (current VAT mode). Enter ' + cost.piecesPerUnit + ' PC to sell one ' + cost.unit + '.';
+            }
+            $('#purchaseUnitCost').text(text);
+        }
+        $('#quickUnitPrice').on('input', updatePurchaseUnitCost);
+
         function applyProductInfo(item) {
             selectedProduct = item;
             $('#availableStock').text(qty(item.stockQuantity));
             $('#lastCostPrice').text(item.lastCostPrice == null ? '-' : money(item.lastCostPrice));
             const price = item.customerPrice || item.sellingPrice || '';
             $('#quickUnitPrice').val(price);
+            updatePurchaseUnitCost();
             $('#priceSource').text(item.customerPrice ? 'Customer last price' : (item.sellingPrice ? 'Warehouse selling price' : 'Manual'));
         }
 
@@ -223,6 +238,7 @@ $(function () {
             selectedProduct = null;
             $('#availableStock').text('0');
             $('#lastCostPrice').text('-');
+            $('#purchaseUnitCost').empty();
             $('#priceSource').text('-');
             $('#quickUnitPrice').val('');
             if (draftId) {
@@ -339,6 +355,7 @@ $(function () {
                     $('#quickUnitPrice').val('');
                     $('#availableStock').text('0');
                     $('#lastCostPrice').text('-');
+                    $('#purchaseUnitCost').empty();
                     $('#priceSource').text('-');
                     selectedProduct = null;
                 }).fail(function (xhr) {

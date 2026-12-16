@@ -8,6 +8,9 @@ import java.util.Optional;
 
 public interface PurchaseOrderLineRepository extends JpaRepository<PurchaseOrderLineEntity, Long> {
 
+    Optional<PurchaseOrderLineEntity> findFirstByProductIdAndPurchaseOrderStoreIdOrderByPurchaseOrderPurchaseDateDescIdDesc(
+        Long productId, Long storeId);
+
     @EntityGraph(attributePaths = {
         "purchaseOrder",
         "purchaseOrder.store",

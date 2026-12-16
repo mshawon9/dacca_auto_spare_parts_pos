@@ -29,7 +29,10 @@ public record PurchaseOrderDetail(
         BigDecimal unitPrice,
         BigDecimal taxPercent,
         BigDecimal taxAmount,
-        BigDecimal lineTotal
+        BigDecimal lineTotal,
+        String purchaseUnit,
+        int piecesPerUnit,
+        BigDecimal pieceCost
     ) {
     }
 }

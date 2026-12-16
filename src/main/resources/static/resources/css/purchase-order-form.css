@@ -132,10 +132,20 @@
     .purchase-entry-page #invoiceImportCard > .card-header > div:last-child .btn { flex: 1; font-size: .75rem; }
 }
 .purchase-entry-page .purchase-quick-total { white-space: nowrap; }
+.purchase-entry-page .purchase-unit-fields label { max-width: 110px; }
 .purchase-entry-page .purchase-product-label { overflow-wrap: anywhere; }
 .purchase-entry-page #purchaseLineTable { table-layout: fixed; width: 100%; }
 .purchase-entry-page #purchaseLineTable th { white-space: nowrap; }
 .purchase-entry-page #purchaseLineTable .form-control { width: 100%; max-width: 100%; min-width: 0; padding: .25rem .4rem; }
+.purchase-entry-page #purchaseLineTable input[type="number"] {
+    text-align: center;
+    padding-inline: .65rem;
+    font-variant-numeric: tabular-nums;
+}
+.purchase-entry-page #purchaseLineTable input[type="number"]::-webkit-inner-spin-button {
+    opacity: 1;
+    margin-left: .25rem;
+}
 .purchase-entry-page #purchaseLineTable .remove-line { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; padding: 0; }
 .purchase-entry-page .purchase-supplier-group .select2-container { flex: 1 1 auto; width: 1% !important; }
 .purchase-entry-page .purchase-supplier-group .select2-selection { border-top-right-radius: 0; border-bottom-right-radius: 0; }

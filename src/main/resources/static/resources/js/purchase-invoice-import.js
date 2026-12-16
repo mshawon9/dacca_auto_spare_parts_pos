@@ -320,6 +320,7 @@ $(function () {
             $('#invoiceProductName').val(lineValue(row, 'name'));
             $('#invoiceProductPart').val(lineValue(row, 'partNumber').replace(/\s+/g, ''));
             $('#invoiceProductSku').val(lineValue(row, 'sku'));
+            $('#invoiceProductSupplierCode').val(lineValue(row, 'supplierProductCode'));
             populate($('#invoiceProductCategory'), references.categories, line.category);
             populate($('#invoiceProductBrand'), references.brands, lineValue(row, 'brand'));
             $('#invoiceCategoryName').val(line.category || ''); $('#invoiceBrandName').val(lineValue(row, 'brand'));
@@ -366,6 +367,11 @@ $(function () {
         if (modalBusy || !productRow) return;
         const name = $('#invoiceProductName').val().trim();
         const part = $('#invoiceProductPart').val().trim();
+        const supplierCode = $('#invoiceProductSupplierCode').val().trim();
+        if (supplierCode.length > 100) {
+            productMessage('Supplier code must be 100 characters or fewer.');
+            return;
+        }
         if (!name || name.length > 200 || !/^[A-Za-z0-9._/\-]+$/.test(part) || part.length > 100 ||
             !$('#invoiceProductCategory').val() || !$('#invoiceProductBrand').val()) {
             productMessage('Enter a product name, valid part number without spaces, category and brand.');
@@ -378,6 +384,7 @@ $(function () {
                 categoryId: Number($('#invoiceProductCategory').val()) || null, brandId: Number($('#invoiceProductBrand').val()) || null,
                 position: $('#invoiceProductPosition').val() || null, reorderLevel: 2, active: true
             });
+            productRow.find('.supplier-code').val(supplierCode);
             productRow.find('.invoice-product-select').append(new Option(product.text, product.id, true, true)).trigger('change');
             setRowStatus(productRow, 'New product created', true);
             modalBusy = false; productModal.hide();

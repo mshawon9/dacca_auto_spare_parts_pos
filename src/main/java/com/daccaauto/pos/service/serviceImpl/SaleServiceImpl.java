@@ -37,6 +37,7 @@ public class SaleServiceImpl implements SaleService {
     private final StoreRepository storeRepository;
     private final ProductRepository productRepository;
     private final ProductStockRepository productStockRepository;
+    private final PurchaseOrderLineRepository purchaseOrderLineRepository;
     private final StockAdjustmentRepository stockAdjustmentRepository;
     private final CustomerProductPriceRepository customerProductPriceRepository;
 
@@ -362,6 +363,11 @@ public class SaleServiceImpl implements SaleService {
     }
 
     private SaleProductOption mapProductOption(ProductEntity product, Long storeId, Long customerId) {
+        var purchaseCost = storeId == null ? null : purchaseOrderLineRepository
+            .findFirstByProductIdAndPurchaseOrderStoreIdOrderByPurchaseOrderPurchaseDateDescIdDesc(product.getId(), storeId)
+            .map(line -> new SaleProductOption.PurchaseCost(line.getPurchaseUnit().name(), line.getPiecesPerUnit(),
+                line.getUnitPrice(), com.daccaauto.pos.service.PurchaseUnits.pieceCost(line.getUnitPrice(), line.getPiecesPerUnit())))
+            .orElse(null);
         ProductStockEntity stock = storeId == null ? null : productStockRepository
             .findByStoreIdAndProductId(storeId, product.getId())
             .orElse(null);
@@ -375,7 +381,8 @@ public class SaleServiceImpl implements SaleService {
             stock == null ? BigDecimal.ZERO.setScale(QUANTITY_SCALE) : stock.getQuantity(),
             stock == null ? null : stock.getCostPrice(),
             stock == null ? null : stock.getSellingPrice(),
-            customerPrice
+            customerPrice,
+            purchaseCost
         );
     }
 

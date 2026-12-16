@@ -37,6 +37,21 @@ public class PurchaseOrderLineEntity extends BaseEntity {
     @Column(nullable = false, precision = 19, scale = 3)
     private BigDecimal quantity;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "purchase_unit", length = 3)
+    private PurchaseUnit purchaseUnit = PurchaseUnit.PC;
+
+    @Column(name = "pieces_per_unit")
+    private Integer piecesPerUnit = 1;
+
+    public PurchaseUnit getPurchaseUnit() {
+        return purchaseUnit == null ? PurchaseUnit.PC : purchaseUnit;
+    }
+
+    public Integer getPiecesPerUnit() {
+        return piecesPerUnit == null ? 1 : piecesPerUnit;
+    }
+
     @NotNull
     @ColumnDefault("0")
     @Column(name = "returned_quantity", nullable = false, precision = 19, scale = 3)

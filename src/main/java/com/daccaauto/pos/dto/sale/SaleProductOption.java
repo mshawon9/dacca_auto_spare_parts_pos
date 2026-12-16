@@ -8,6 +8,8 @@ public record SaleProductOption(
     BigDecimal stockQuantity,
     BigDecimal lastCostPrice,
     BigDecimal sellingPrice,
-    BigDecimal customerPrice
+    BigDecimal customerPrice,
+    PurchaseCost purchaseCost
 ) {
+    public record PurchaseCost(String unit, int piecesPerUnit, BigDecimal pricePerUnit, BigDecimal pricePerPiece) { }
 }

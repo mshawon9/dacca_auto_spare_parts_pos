@@ -18,5 +18,10 @@ public record InvoiceExtraction(String supplierName, String invoiceId, String pu
 
     public record Line(String name, String partNumber, String sku, String brand, String category,
                        String supplierProductCode, BigDecimal quantity, BigDecimal unitPrice,
-                       BigDecimal taxPercent) { }
+                       BigDecimal taxPercent, String purchaseUnit, BigDecimal piecesPerUnit) {
+        public Line(String name, String partNumber, String sku, String brand, String category,
+                    String supplierProductCode, BigDecimal quantity, BigDecimal unitPrice, BigDecimal taxPercent) {
+            this(name, partNumber, sku, brand, category, supplierProductCode, quantity, unitPrice, taxPercent, "PC", BigDecimal.ONE);
+        }
+    }
 }

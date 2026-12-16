@@ -276,7 +276,7 @@ public class PurchaseOrderController {
             PurchaseOrderDetail.Line line = lines.get(i);
             Map<String, Object> row = new HashMap<>();
             row.put("sno", i + 1);
-            row.put("productName", line.productName());
+            row.put("productName", line.productName() + " [" + line.purchaseUnit() + "; " + line.piecesPerUnit() + " PC/unit]");
             row.put("partNumber", line.partNumber());
             row.put("brandName", line.brandName());
             row.put("supplierProductCode", line.supplierProductCode());
