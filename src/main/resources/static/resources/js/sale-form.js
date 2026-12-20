@@ -83,7 +83,7 @@ $(function () {
                 vatPercent: $('#vatPercent').val(),
                 paymentMethod: $('#paymentMethod').val(),
                 paidAmount: $('#paidAmount').val() || 0,
-                note: null
+                note: $('#saleReference').val().trim() || null
             };
         }
 
@@ -114,7 +114,7 @@ $(function () {
                     data: JSON.stringify(headerPayload())
                 }).done(function (draft) {
                     currentDraft = draft;
-                    renderDraft(draft);
+                    renderDraft(draft, pendingLineEdits.size > 0 || lineSaveInProgress);
                     if (callback) {
                         callback();
                     }
@@ -148,7 +148,7 @@ $(function () {
             width: '100%',
             allowClear: true,
             minimumInputLength: 2,
-            placeholder: $('#productSelect').data('placeholder') || 'Search product, brand, or part number',
+            placeholder: $('#productSelect').data('placeholder') || 'Search product, category, or part number',
             ajax: {
                 url: '/sales/product-search',
                 dataType: 'json',
@@ -194,19 +194,43 @@ $(function () {
 
         function updatePurchaseUnitCost() {
             const cost = selectedProduct && selectedProduct.purchaseCost;
+            const unit = $('#quickSaleUnit').val();
+            const pieces = Number($('#quickPiecesPerUnit').val());
+            const pieceCost = selectedProduct && (Number(selectedProduct.lastCostPrice) > 0
+                ? Number(selectedProduct.lastCostPrice) : null);
+            const packageCost = cost && cost.unit === unit && cost.piecesPerUnit === pieces ? cost : null;
+            $('#lastCostPrice').text(packageCost ? money(packageCost.pricePerUnit) + '/' + unit
+                : pieceCost && pieces > 0 ? Number((pieceCost * pieces).toFixed(4)) + '/' + unit
+                    : cost ? money(cost.pricePerUnit) + '/' + cost.unit : '-');
             let text = cost ? 'Last purchase (excl. VAT): ' + cost.pricePerUnit + '/' + cost.unit +
-                ' | ' + cost.piecesPerUnit + ' PC/' + cost.unit + ' | ' + cost.pricePerPiece + '/PC. Sale quantity is in PC.' : '';
+                ' | ' + cost.piecesPerUnit + ' PC/' + cost.unit + ' | ' + cost.pricePerPiece + '/PC.' : '';
             const sellingPrice = Number($('#quickUnitPrice').val());
-            if (cost && cost.unit !== 'PC' && sellingPrice > 0) {
+            if (cost && unit === 'PC' && cost.unit !== 'PC' && sellingPrice > 0) {
                 text += ' Selling total for 1 ' + cost.unit + ': ' + money(sellingPrice * cost.piecesPerUnit) +
                     ' (current VAT mode). Enter ' + cost.piecesPerUnit + ' PC to sell one ' + cost.unit + '.';
             }
             $('#purchaseUnitCost').text(text);
         }
         $('#quickUnitPrice').on('input', updatePurchaseUnitCost);
+        $('#quickPiecesPerUnit').on('input', updatePurchaseUnitCost);
+        $('#quickSaleUnit').on('change', function () {
+            const unit = this.value;
+            const isPiece = unit === 'PC';
+            const cost = selectedProduct && selectedProduct.purchaseCost;
+            $('#quickPackSize').toggleClass('d-none', isPiece);
+            $('#quickPiecesPerUnit').val(isPiece ? 1 : cost && cost.unit === unit ? cost.piecesPerUnit : '');
+            const piecePrice = selectedProduct && (selectedProduct.customerPrice || selectedProduct.sellingPrice);
+            const pieces = Number($('#quickPiecesPerUnit').val());
+            $('#quickUnitPrice').val(piecePrice && pieces > 0 ? money(piecePrice * pieces) : '');
+            $('#priceSource').text(isPiece && piecePrice
+                ? (selectedProduct.customerPrice ? 'Customer last price' : 'Warehouse selling price')
+                : piecePrice && pieces > 0 ? 'Calculated from selling price per PC' : 'Manual');
+            updatePurchaseUnitCost();
+        });
 
         function applyProductInfo(item) {
             selectedProduct = item;
+            $('#quickSaleUnit').val('PC').trigger('change');
             $('#availableStock').text(qty(item.stockQuantity));
             $('#lastCostPrice').text(item.lastCostPrice == null ? '-' : money(item.lastCostPrice));
             const price = item.customerPrice || item.sellingPrice || '';
@@ -246,7 +270,7 @@ $(function () {
             }
         });
 
-        $('#saleDate, #saleType, #vatMode, #vatPercent, #paymentMethod, #paidAmount').on('change blur', function () {
+        $('#saleDate, #saleType, #vatMode, #vatPercent, #paymentMethod, #paidAmount, #saleReference').on('change blur', function () {
             if (hydratingDraft) {
                 return;
             }
@@ -278,6 +302,7 @@ $(function () {
             fillCustomer(draft.customerId, draft.customerName);
             $('#storeId').val(draft.storeId);
             $('#saleDate').val(draft.saleDate);
+            $('#saleReference').val(draft.note || '');
             $('#saleType').val(draft.saleType);
             $('#vatMode').val(draft.vatMode);
             $('#vatPercent').val(draft.vatPercent);
@@ -286,7 +311,11 @@ $(function () {
             hydratingDraft = false;
         }
 
-        function renderDraft(draft) {
+        const pendingLineEdits = new Map();
+        let lineSaveTimer;
+        let lineSaveInProgress = false;
+
+        function renderDraft(draft, keepRows = false) {
             currentDraft = draft;
             $('#subTotal').text(money(draft ? draft.subTotal : 0));
             $('#vatTotal').text(money(draft ? draft.vatAmount : 0));
@@ -295,25 +324,34 @@ $(function () {
             const hasLines = draft && draft.lines && draft.lines.length > 0;
             $('#storeId').prop('disabled', hasLines);
             $('#warehouseFixedText').toggleClass('d-none', !hasLines);
-            if (draft) {
+            if (draft && !keepRows) {
                 applyDraftFields(draft);
                 const isCredit = draft.saleType !== 'REGULAR';
                 $('#paymentMethod, #paidAmount').prop('disabled', isCredit);
+            }
+            if (keepRows) {
+                for (const line of (draft && draft.lines) || []) {
+                    const cells = $('#saleLines tr[data-line-id="' + line.id + '"]').children();
+                    cells.eq(3).text(money(line.vatAmount));
+                    cells.eq(4).text(money(line.lineTotal));
+                }
+                return;
             }
             $('#saleLines').empty();
             $.each((draft && draft.lines) || [], function (_, line) {
                 $('<tr>' +
                     '<td class="ps-3"><div class="fw-semibold"></div></td>' +
-                    '<td class="text-end"></td>' +
-                    '<td class="text-end"></td>' +
+                    '<td><div class="input-group input-group-sm"><input type="number" class="form-control text-center edit-line-qty" min="1" step="1" aria-label="Line quantity"><span class="input-group-text line-sale-unit"></span></div></td>' +
+                    '<td><input type="number" class="form-control form-control-sm text-center edit-line-price" min="0.01" step="0.01" aria-label="Price per sale unit"></td>' +
                     '<td class="text-end"></td>' +
                     '<td class="text-end fw-semibold"></td>' +
                     '<td class="text-end pe-3"><button type="button" class="btn btn-sm btn-outline-danger remove-line">Remove</button></td>' +
                     '</tr>')
                     .attr('data-line-id', line.id)
                     .find('td:eq(0) .fw-semibold').text(line.productText).end()
-                    .find('td:eq(1)').text(qty(line.quantity)).end()
-                    .find('td:eq(2)').text(money(line.unitPrice)).end()
+                    .find('.edit-line-qty').val(pendingLineEdits.get(String(line.id))?.quantity ?? qty(line.quantity)).end()
+                    .find('.line-sale-unit').text('/ ' + (line.saleUnit || 'PC')).attr('title', (line.piecesPerUnit || 1) + ' PC per unit').end()
+                    .find('.edit-line-price').val(pendingLineEdits.get(String(line.id))?.unitPrice ?? money(line.unitPrice)).end()
                     .find('td:eq(3)').text(money(line.vatAmount)).end()
                     .find('td:eq(4)').text(money(line.lineTotal)).end()
                     .appendTo('#saleLines');
@@ -321,10 +359,13 @@ $(function () {
         }
 
         $('#addSelectedProductButton').on('click', function () {
+            if (hasPendingLineEdits()) return;
             clearError();
             const productId = $('#productSelect').val();
             const quantity = Number($('#quickQuantity').val()) || 0;
             const unitPrice = Number($('#quickUnitPrice').val()) || 0;
+            const saleUnit = $('#quickSaleUnit').val();
+            const piecesPerUnit = Number($('#quickPiecesPerUnit').val());
             if (!productId) {
                 showError('Please select a product.');
                 $('#productSelect').select2('open');
@@ -340,12 +381,16 @@ $(function () {
                 $('#quickUnitPrice').trigger('focus').select();
                 return;
             }
+            if (!Number.isInteger(piecesPerUnit) || piecesPerUnit < 1 || piecesPerUnit > 1000000) {
+                showError('Enter the number of pieces per ' + saleUnit + '.');
+                return;
+            }
             saveHeader(function () {
                 $.ajax({
                     url: '/sales/drafts/' + draftId + '/lines',
                     method: 'POST',
                     contentType: 'application/json',
-                    data: JSON.stringify({productId: productId, quantity: quantity, unitPrice: unitPrice})
+                    data: JSON.stringify({productId, quantity, unitPrice, saleUnit, piecesPerUnit})
                 }).done(function (draft) {
                     clearError();
                     renderDraft(draft);
@@ -366,15 +411,76 @@ $(function () {
 
         $('#saleLines').on('click', '.remove-line', function () {
             const lineId = $(this).closest('tr').attr('data-line-id');
+            if (lineSaveInProgress) return;
+            clearTimeout(lineSaveTimer);
             $.ajax({
                 url: '/sales/drafts/' + draftId + '/lines/' + lineId,
                 method: 'DELETE'
             }).done(function (draft) {
+                pendingLineEdits.delete(lineId);
                 renderDraft(draft);
+                saveLineEdits();
                 showSuccess('Product removed from sale.');
             }).fail(function (xhr) {
                 showError(xhr.responseJSON && xhr.responseJSON.message ? xhr.responseJSON.message : 'Could not remove line.');
+                saveLineEdits();
             });
+        });
+
+        function validLineEdit(edit) {
+            const quantity = Number(edit.quantity);
+            const price = Number(edit.unitPrice);
+            return Number.isSafeInteger(quantity) && quantity > 0 &&
+                Number.isFinite(price) && price > 0 && Math.abs(price * 100 - Math.round(price * 100)) < 0.000001;
+        }
+
+        function hasPendingLineEdits() {
+            if (!pendingLineEdits.size && !lineSaveInProgress) return false;
+            showError([...pendingLineEdits.values()].some(edit => !validLineEdit(edit))
+                ? 'Enter a whole quantity and a positive price with up to two decimals.'
+                : 'Wait for line changes to save, then try again.');
+            if (!lineSaveInProgress) saveLineEdits();
+            return true;
+        }
+
+        function saveLineEdits() {
+            clearTimeout(lineSaveTimer);
+            if (lineSaveInProgress) return;
+            const next = [...pendingLineEdits].find(([, edit]) => validLineEdit(edit));
+            if (!next) return;
+            const [lineId, edit] = next;
+            lineSaveInProgress = true;
+            $.ajax({
+                url: '/sales/drafts/' + draftId + '/lines/' + lineId,
+                method: 'PUT', contentType: 'application/json',
+                data: JSON.stringify({quantity: Number(edit.quantity), unitPrice: Number(edit.unitPrice)})
+            }).done(function (draft) {
+                if (pendingLineEdits.get(lineId) === edit) pendingLineEdits.delete(lineId);
+                clearError();
+                if (!$('#paidAmount').is(':focus')) $('#paidAmount').val(draft.paidAmount);
+                renderDraft(draft, true);
+                lineSaveInProgress = false;
+                saveLineEdits();
+            }).fail(function (xhr) {
+                lineSaveInProgress = false;
+                showError(xhr.responseJSON?.message || 'Could not save line changes.');
+            });
+        }
+
+        $('#saleLines').on('input change', '.edit-line-qty, .edit-line-price', function (event) {
+            const row = $(this).closest('tr');
+            pendingLineEdits.set(row.attr('data-line-id'), {
+                quantity: row.find('.edit-line-qty').val(),
+                unitPrice: row.find('.edit-line-price').val()
+            });
+            clearTimeout(lineSaveTimer);
+            if (event.type === 'change') saveLineEdits();
+            else lineSaveTimer = setTimeout(saveLineEdits, 400);
+        }).on('keydown', '.edit-line-qty, .edit-line-price', function (event) {
+            if (event.key === 'Enter') {
+                event.preventDefault();
+                $(this).trigger('change');
+            }
         });
 
         $('#unfinishedDraftList').on('click', '.js-delete-draft', function (event) {
@@ -418,6 +524,7 @@ $(function () {
         });
 
         function validateBeforeReview() {
+            if (hasPendingLineEdits()) return false;
             if (!draftId || !currentDraft || !currentDraft.lines || currentDraft.lines.length === 0) {
                 showError('Add at least one product before sale.');
                 return false;
@@ -439,12 +546,13 @@ $(function () {
                     ($('#customerId option:selected').text() || 'Customer')
                     + ' | ' + $('#saleType option:selected').text()
                     + ' | ' + $('#saleDate').val()
+                    + (currentDraft.note ? ' | LPO / Reference: ' + currentDraft.note : '')
                 );
                 $('#reviewLines').empty();
                 $.each(currentDraft.lines || [], function (_, line) {
                     $('<tr><td></td><td class="text-end"></td><td class="text-end"></td><td class="text-end"></td><td class="text-end fw-semibold"></td></tr>')
                         .find('td:eq(0)').text(line.productText).end()
-                        .find('td:eq(1)').text(qty(line.quantity)).end()
+                        .find('td:eq(1)').text(qty(line.quantity) + ' ' + line.saleUnit).end()
                         .find('td:eq(2)').text(money(line.unitPrice)).end()
                         .find('td:eq(3)').text(money(line.vatAmount)).end()
                         .find('td:eq(4)').text(money(line.lineTotal)).end()

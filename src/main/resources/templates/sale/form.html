@@ -224,7 +224,12 @@
                                 </div>
                                 <input type="hidden" id="vatPercent"
                                        th:value="${draft != null ? draft.vatPercent() : defaultVatPercent}">
-                                <div class="col-lg-12 d-flex justify-content-end align-items-center">
+                                <div class="col-lg-8">
+                                    <label for="saleReference" class="form-label">LPO / Reference <span class="text-muted">(optional)</span></label>
+                                    <input type="text" id="saleReference" class="form-control form-control-sm" maxlength="250"
+                                           placeholder="Enter LPO number or invoice reference" th:value="${draft != null ? draft.note() : null}">
+                                </div>
+                                <div class="col-lg-4 d-flex justify-content-end align-items-center">
                                     <span class="badge text-bg-light border">
                                         Draft <span id="draftIdText" th:text="${draft != null ? '#' + draft.id() : 'not saved'}">not saved</span>
                                     </span>
@@ -236,37 +241,48 @@
                     <div class="card">
                         <div class="card-header py-2">
                             <div class="row g-2 align-items-end sale-compact">
-                                <div class="col-lg-5">
+                                <div class="col-12 col-xl-4">
                                     <div class="d-flex justify-content-between align-items-center mb-1">
                                         <label for="productSelect" class="form-label mb-0">Search Product / Brand</label>
                                         <button type="button" id="openSaleScanner" class="btn btn-sm btn-outline-primary" title="Scan product barcode">
                                             <i class="bi bi-upc-scan"></i> Scan
                                         </button>
                                     </div>
-                                    <select id="productSelect" class="form-select form-select-sm" data-placeholder="Search product, brand, or part number">
-                                        <option value="">Search product, brand, or part number</option>
+                                    <select id="productSelect" class="form-select form-select-sm" data-placeholder="Search product, category, or part number">
+                                        <option value="">Search product, category, or part number</option>
                                     </select>
                                 </div>
-                                <div class="col-lg-1">
-                                    <label for="quickQuantity" class="form-label">Qty</label>
-                                    <input type="number" id="quickQuantity" class="form-control form-control-sm" min="1" step="1" value="1">
+                                <div class="col-6 col-sm-5 col-xl-2">
+                                    <label for="quickQuantity" class="form-label">Qty / Unit</label>
+                                    <div class="input-group input-group-sm">
+                                        <input type="number" id="quickQuantity" class="form-control text-center" min="1" step="1" value="1">
+                                        <select id="quickSaleUnit" class="form-select flex-grow-0 w-auto" aria-label="Sale unit">
+                                            <option>PC</option><option>CTN</option><option>SET</option>
+                                        </select>
+                                    </div>
                                 </div>
-                                <div class="col-lg-2">
-                                    <label for="quickUnitPrice" class="form-label">Unit Price</label>
+                                <div class="col-6 col-sm-4 col-xl-2">
+                                    <label for="quickUnitPrice" class="form-label">Price / Unit</label>
                                     <input type="number" id="quickUnitPrice" class="form-control form-control-sm" min="0.01" step="0.01" placeholder="0.00">
                                 </div>
-                                <div class="col-lg-1">
+                                <div class="col-4 col-sm-3 col-xl-1">
                                     <label class="form-label">Stock</label>
                                     <div class="form-control form-control-sm bg-light text-end" id="availableStock">0</div>
                                 </div>
-                                <div class="col-lg-1">
-                                    <label class="form-label">Cost/PC</label>
+                                <div class="col-4 col-sm-5 col-xl-1">
+                                    <label class="form-label">Cost</label>
                                     <div class="form-control form-control-sm bg-light text-end" id="lastCostPrice">-</div>
                                 </div>
-                                <div class="col-lg-2 d-grid">
+                                <div class="col-4 col-sm-7 col-xl-2 d-grid">
                                     <button type="button" id="addSelectedProductButton" class="btn btn-sm btn-primary">
                                         <i class="bi bi-plus-circle me-1"></i> Add Product
                                     </button>
+                                </div>
+                            </div>
+                            <div id="quickPackSize" class="d-none mt-2">
+                                <div class="input-group input-group-sm w-auto d-inline-flex">
+                                    <label for="quickPiecesPerUnit" class="input-group-text">Pieces per carton/set</label>
+                                    <input type="number" id="quickPiecesPerUnit" class="form-control text-center" size="6" min="1" max="1000000" step="1" value="1">
                                 </div>
                             </div>
                             <div class="small text-muted mt-1">Price source: <strong id="priceSource">-</strong></div>
@@ -279,7 +295,7 @@
                                     <!-- Shared column widths -->
                                     <colgroup>
                                         <col>
-                                        <col style="width: 90px;">
+                                        <col style="width: 130px;">
                                         <col style="width: 130px;">
                                         <col style="width: 120px;">
                                         <col style="width: 150px;">
@@ -498,7 +514,7 @@
 <div th:replace="fragments/commonscripts :: commonscripts"/>
 <script src="/resources/js/select2.min.js"></script>
 <div id="saleFormPageData" class="d-none" th:attr="data-draft-id=${draft != null ? draft.id() : null},data-default-store-id=${draft != null ? draft.storeId() : null},data-success-message=${successMessage},data-error-message=${errorMessage},data-completed-invoice-no=${completedInvoiceNo},data-completed-invoice-pdf-url=${completedInvoicePdfUrl}"></div>
-<script src="/resources/js/sale-form.js?v=20261214-units"></script>
+<script src="/resources/js/sale-form.js?v=sale-line-autosave"></script>
 <script src="/resources/js/html5-qrcode.min.js"></script>
 <script src="/resources/js/qrcode.min.js"></script>
 <script src="/resources/js/sale-camera.js"></script>

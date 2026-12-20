@@ -15,6 +15,7 @@ public interface SaleService {
     SaleDraftResponse updateHeader(Long id, SaleDraftHeaderRequest request);
 
     SaleDraftResponse addLine(Long id, SaleDraftLineRequest request);
+    SaleDraftResponse updateLine(Long id, Long lineId, SaleDraftLineRequest request);
 
     SaleDraftResponse removeLine(Long id, Long lineId);
 

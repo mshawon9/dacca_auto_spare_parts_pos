@@ -11,6 +11,7 @@
     <parameter name="P_CUSTOMER_ADDRESS" class="java.lang.String"/>
     <parameter name="P_CUSTOMER_TRN" class="java.lang.String"/>
     <parameter name="P_INVOICE_NO" class="java.lang.String"/>
+    <parameter name="P_INVOICE_REFERENCE" class="java.lang.String"/>
     <parameter name="P_INVOICE_PAYMENT" class="java.lang.String"/>
     <parameter name="P_INVOICE_DATE" class="java.lang.String"/>
     <parameter name="P_INVOICE_NET_AMOUNT" class="java.math.BigDecimal"/>
@@ -38,7 +39,7 @@
     </variable>
 
     <title>
-        <band height="228">
+        <band height="244">
             <staticText>
                 <reportElement x="0" y="0" width="555" height="30"/>
                 <textElement textAlignment="Center" verticalAlignment="Middle">
@@ -91,6 +92,10 @@
             <textField isBlankWhenNull="true"><reportElement x="447" y="170" width="108" height="16"/><textFieldExpression><![CDATA[$P{P_INVOICE_PAYMENT}]]></textFieldExpression></textField>
             <staticText><reportElement x="365" y="186" width="82" height="16"/><textElement><font isBold="true"/></textElement><text><![CDATA[Due Date]]></text></staticText>
             <textField isBlankWhenNull="true"><reportElement x="447" y="186" width="108" height="16"/><textFieldExpression><![CDATA[$P{P_DUE_DATE}]]></textFieldExpression></textField>
+            <textField isStretchWithOverflow="true" isBlankWhenNull="true">
+                <reportElement positionType="Float" x="0" y="228" width="555" height="16" isRemoveLineWhenBlank="true"/>
+                <textFieldExpression><![CDATA[$P{P_INVOICE_REFERENCE} == null || $P{P_INVOICE_REFERENCE}.trim().isEmpty() ? null : "LPO No. / Reference: " + $P{P_INVOICE_REFERENCE}]]></textFieldExpression>
+            </textField>
         </band>
     </title>
 

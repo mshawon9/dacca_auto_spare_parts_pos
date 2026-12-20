@@ -123,7 +123,11 @@ public class SaleServiceImpl implements SaleService {
         draft.setPaidAmount(request.getPaidAmount() == null
             ? BigDecimal.ZERO.setScale(PRICE_SCALE)
             : normalizePrice(request.getPaidAmount()));
-        draft.setNote(trimToNull(request.getNote()));
+        String reference = trimToNull(request.getNote());
+        if (reference != null && reference.length() > 250) {
+            throw new DuplicateResourceException("LPO / Reference must be 250 characters or fewer.");
+        }
+        draft.setNote(reference);
         SaleDraftEntity saved = saleDraftRepository.save(draft);
         recordAction(saved, "UPDATE_HEADER", "Header/customer/VAT/sale type updated");
         return mapDraft(saved);
@@ -135,13 +139,18 @@ public class SaleServiceImpl implements SaleService {
         ProductEntity product = requireActiveProduct(request.getProductId());
         BigDecimal quantity = normalizeQuantity(request.getQuantity());
         BigDecimal unitPrice = normalizePrice(request.getUnitPrice());
+        if (unitPrice.signum() <= 0) throw new DuplicateResourceException("Unit price must be greater than zero.");
+        PurchaseUnit unit = request.getSaleUnit() == null ? PurchaseUnit.PC : request.getSaleUnit();
+        int pieces = com.daccaauto.pos.service.PurchaseUnits.validate(unit, request.getPiecesPerUnit());
+        com.daccaauto.pos.service.PurchaseUnits.stockQuantity(quantity, pieces);
         BigDecimal previousTotal = calculateDraftTotal(draft);
         ProductStockEntity stock = productStockRepository.findForUpdate(draft.getStore().getId(), product.getId())
             .orElse(null);
 
         SaleDraftLineEntity line = draft.getLines().stream()
             .filter(existing -> existing.getProduct().getId().equals(product.getId())
-                && existing.getUnitPrice().compareTo(unitPrice) == 0)
+                && existing.getUnitPrice().compareTo(unitPrice) == 0
+                && existing.getSaleUnit() == unit && existing.getPiecesPerUnit() == pieces)
             .findFirst()
             .orElse(null);
         if (line == null) {
@@ -149,12 +158,16 @@ public class SaleServiceImpl implements SaleService {
             line.setDraft(draft);
             line.setProduct(product);
             line.setQuantity(quantity);
+            line.setSaleUnit(unit);
+            line.setPiecesPerUnit(pieces);
             line.setUnitPrice(unitPrice);
             line.setCostPrice(stock == null ? null : stock.getCostPrice());
             line.setActionNote("Added from sale screen");
             draft.getLines().add(line);
         } else {
-            line.setQuantity(line.getQuantity().add(quantity));
+            BigDecimal combined = line.getQuantity().add(quantity);
+            com.daccaauto.pos.service.PurchaseUnits.stockQuantity(combined, pieces);
+            line.setQuantity(combined);
             line.setCostPrice(stock == null ? line.getCostPrice() : stock.getCostPrice());
             line.setActionNote("Quantity updated from sale screen");
         }
@@ -162,6 +175,23 @@ public class SaleServiceImpl implements SaleService {
         SaleDraftEntity saved = saleDraftRepository.save(draft);
         recordAction(saved, "ADD_LINE", "Product " + product.getId() + ", qty " + quantity + ", price " + unitPrice);
         return mapDraft(saved);
+    }
+
+    @Override
+    public SaleDraftResponse updateLine(Long id, Long lineId, SaleDraftLineRequest request) {
+        SaleDraftEntity draft = requireDraft(id);
+        SaleDraftLineEntity line = draft.getLines().stream().filter(item -> lineId.equals(item.getId()))
+            .findFirst().orElseThrow(() -> new ResourceNotFoundException("Sale draft line not found: " + lineId));
+        BigDecimal quantity = normalizeQuantity(request.getQuantity());
+        BigDecimal price = normalizePrice(request.getUnitPrice());
+        if (price.signum() <= 0) throw new DuplicateResourceException("Unit price must be greater than zero.");
+        com.daccaauto.pos.service.PurchaseUnits.stockQuantity(quantity, line.getPiecesPerUnit());
+        BigDecimal previousTotal = calculateDraftTotal(draft);
+        line.setQuantity(quantity);
+        line.setUnitPrice(price);
+        syncPaidAmountAfterLineChange(draft, previousTotal);
+        recordAction(draft, "UPDATE_LINE", "Line " + lineId + ", qty " + quantity + ", price " + price);
+        return mapDraft(saleDraftRepository.save(draft));
     }
 
     @Override
@@ -229,7 +259,8 @@ public class SaleServiceImpl implements SaleService {
                 .findForUpdate(draft.getStore().getId(), draftLine.getProduct().getId())
                 .orElseGet(() -> newStock(draft.getStore(), draftLine.getProduct()));
             BigDecimal previousQuantity = stock.getQuantity();
-            BigDecimal newQuantity = previousQuantity.subtract(draftLine.getQuantity()).max(BigDecimal.ZERO.setScale(QUANTITY_SCALE));
+            BigDecimal soldPieces = com.daccaauto.pos.service.PurchaseUnits.stockQuantity(draftLine.getQuantity(), draftLine.getPiecesPerUnit());
+            BigDecimal newQuantity = previousQuantity.subtract(soldPieces).max(BigDecimal.ZERO.setScale(QUANTITY_SCALE));
             stock.setQuantity(newQuantity);
             productStockRepository.save(stock);
 
@@ -240,8 +271,8 @@ public class SaleServiceImpl implements SaleService {
             adjustment.setPreviousQuantity(previousQuantity);
             adjustment.setAdjustmentQuantity(previousQuantity.subtract(newQuantity));
             adjustment.setNewQuantity(newQuantity);
-            adjustment.setNote(draftLine.getQuantity().compareTo(previousQuantity) > 0
-                ? "Sale invoice " + sale.getInvoiceNo() + " (sold " + draftLine.getQuantity().stripTrailingZeros().toPlainString() + ", stock floored at 0)"
+            adjustment.setNote(soldPieces.compareTo(previousQuantity) > 0
+                ? "Sale invoice " + sale.getInvoiceNo() + " (sold " + soldPieces.stripTrailingZeros().toPlainString() + " PC, stock floored at 0)"
                 : "Sale invoice " + sale.getInvoiceNo());
             stockAdjustmentRepository.save(adjustment);
 
@@ -249,12 +280,14 @@ public class SaleServiceImpl implements SaleService {
             line.setSale(sale);
             line.setProduct(draftLine.getProduct());
             line.setQuantity(draftLine.getQuantity());
+            line.setSaleUnit(draftLine.getSaleUnit());
+            line.setPiecesPerUnit(draftLine.getPiecesPerUnit());
             line.setUnitPrice(draftLine.getUnitPrice());
             line.setCostPrice(draftLine.getCostPrice());
             line.setLineTotal(calculateLineTotal(draftLine.getQuantity(), draftLine.getUnitPrice(), draft.getVatMode(), draft.getVatPercent()).total());
             sale.getLines().add(line);
 
-            if (draft.getCustomer() != null) {
+            if (draft.getCustomer() != null && draftLine.getSaleUnit() == PurchaseUnit.PC) {
                 upsertCustomerPrice(draft.getCustomer(), draftLine.getProduct(), draftLine.getUnitPrice());
             }
         }
@@ -401,7 +434,9 @@ public class SaleServiceImpl implements SaleService {
                     line.getUnitPrice(),
                     line.getCostPrice(),
                     amounts.vatAmount(),
-                    amounts.total()
+                    amounts.total(),
+                    line.getSaleUnit().name(),
+                    line.getPiecesPerUnit()
                 );
             })
             .toList();
@@ -522,8 +557,15 @@ public class SaleServiceImpl implements SaleService {
     }
 
     private String buildProductDisplayName(ProductEntity product) {
+        String category = product.getCategory() == null ? null : trimToNull(product.getCategory().getName());
+        String name = product.getName();
+        if (category != null && name != null && (name.equalsIgnoreCase(category)
+            || name.regionMatches(true, 0, category + " ", 0, category.length() + 1))) {
+            category = null;
+        }
         return java.util.stream.Stream.of(
-                product.getName(),
+                category,
+                name,
                 product.getBrand() == null ? null : "Brand: " + product.getBrand().getName(),
                 "Part: " + product.getPartNumber()
             )

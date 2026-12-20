@@ -67,6 +67,12 @@ public class SaleController {
         return saleService.addLine(id, request);
     }
 
+    @PutMapping("/drafts/{id}/lines/{lineId}")
+    @ResponseBody
+    public SaleDraftResponse updateLine(@PathVariable Long id, @PathVariable Long lineId, @RequestBody SaleDraftLineRequest request) {
+        return saleService.updateLine(id, lineId, request);
+    }
+
     @DeleteMapping("/drafts/{id}/lines/{lineId}")
     @ResponseBody
     public SaleDraftResponse removeLine(@PathVariable Long id, @PathVariable Long lineId) {

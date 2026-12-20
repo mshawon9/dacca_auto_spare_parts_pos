@@ -59,14 +59,14 @@ public class SaleInvoicePdfServiceImpl implements SaleInvoicePdfService {
     }
 
     private JasperReport loadReport() throws JRException, IOException {
-        ClassPathResource compiled = new ClassPathResource("reports/dacca_invoice.jasper");
-        if (compiled.exists()) {
-            try (InputStream input = compiled.getInputStream()) {
-                return (JasperReport) JRLoader.loadObject(input);
+        ClassPathResource source = new ClassPathResource("reports/dacca_invoice.jrxml");
+        if (source.exists()) {
+            try (InputStream input = source.getInputStream()) {
+                return JasperCompileManager.compileReport(input);
             }
         }
-        try (InputStream input = new ClassPathResource("reports/dacca_invoice.jrxml").getInputStream()) {
-            return JasperCompileManager.compileReport(input);
+        try (InputStream input = new ClassPathResource("reports/dacca_invoice.jasper").getInputStream()) {
+            return (JasperReport) JRLoader.loadObject(input);
         }
     }
 
@@ -78,6 +78,7 @@ public class SaleInvoicePdfServiceImpl implements SaleInvoicePdfService {
         params.put("P_CUSTOMER_ADDRESS", customer == null ? null : customer.getAddress());
         params.put("P_CUSTOMER_TRN", customer == null ? null : customer.getTrnNumber());
         params.put("P_INVOICE_NO", sale.getInvoiceNo());
+        params.put("P_INVOICE_REFERENCE", sale.getNote());
         params.put("P_INVOICE_PAYMENT", sale.getPaymentMethod().name());
         params.put("P_INVOICE_DATE", sale.getSaleDate().format(DATE_FORMAT));
         params.put("P_INVOICE_NET_AMOUNT", money(sale.getSubTotal()));
@@ -103,7 +104,7 @@ public class SaleInvoicePdfServiceImpl implements SaleInvoicePdfService {
         BigDecimal subTotal = lineSubTotal(sale, line, lineTotal);
         return new SaleInvoicePdfLine(
             index,
-            line.getProduct().getName(),
+            line.getProduct().getName() + (line.getSaleUnit().name().equals("PC") ? "" : " (" + line.getSaleUnit() + ")"),
             line.getProduct().getPartNumber(),
             line.getQuantity(),
             money(line.getUnitPrice()),

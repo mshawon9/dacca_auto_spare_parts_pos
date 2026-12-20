@@ -112,6 +112,7 @@ public interface ProductRepository extends JpaRepository<ProductEntity, Long> {
     @Query("""
         select distinct p
         from ProductEntity p
+        left join p.category category
         left join ProductApplicationEntity pa on pa.product.id = p.id
         left join pa.vehicleApplication va
         left join va.vehicleMake vmake
@@ -119,6 +120,7 @@ public interface ProductRepository extends JpaRepository<ProductEntity, Long> {
         left join ProductAlternativePartNumberEntity alt on alt.product.id = p.id
         where (:keywordPattern is null or
                lower(p.name) like :keywordPattern or
+               lower(category.name) like :keywordPattern or
                lower(coalesce(p.specLabel, '')) like :keywordPattern or
                lower(cast(p.position as string)) like :keywordPattern or
                lower(coalesce(p.dimension, '')) like :keywordPattern or

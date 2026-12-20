@@ -30,6 +30,15 @@ public class SaleDraftLineEntity extends BaseEntity {
     @Column(nullable = false, precision = 19, scale = 3)
     private BigDecimal quantity;
 
+    @jakarta.persistence.Enumerated(jakarta.persistence.EnumType.STRING)
+    @Column(length = 3)
+    private PurchaseUnit saleUnit;
+
+    private Integer piecesPerUnit;
+
+    public PurchaseUnit getSaleUnit() { return saleUnit == null ? PurchaseUnit.PC : saleUnit; }
+    public Integer getPiecesPerUnit() { return piecesPerUnit == null ? 1 : piecesPerUnit; }
+
     @NotNull
     @Column(name = "unit_price", nullable = false, precision = 19, scale = 2)
     private BigDecimal unitPrice;

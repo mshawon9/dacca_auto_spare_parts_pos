@@ -35,7 +35,9 @@ public record SaleDraftResponse(
         BigDecimal unitPrice,
         BigDecimal costPrice,
         BigDecimal vatAmount,
-        BigDecimal lineTotal
+        BigDecimal lineTotal,
+        String saleUnit,
+        int piecesPerUnit
     ) {
     }
 }
