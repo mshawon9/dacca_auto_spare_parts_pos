@@ -301,10 +301,19 @@ $(function () {
     });
 
     function populate(select, items, chosenName) {
-        select.empty().append(new Option('Select', ''));
+        select.empty().append(new Option('Generic (default)', ''));
         items.forEach(item => select.append(new Option(item.name, item.id)));
         const match = items.find(item => item.name.trim().toLowerCase() === (chosenName || '').trim().toLowerCase());
         select.val(match ? String(match.id) : '').trigger('change');
+    }
+    function showCatalogSuggestion(kind, items, name) {
+        const select = $('#invoiceProduct' + kind);
+        const suggestion = (name || '').trim();
+        populate(select, items, suggestion);
+        const show = !!suggestion && suggestion.length <= 100 && !select.val();
+        $('#invoiceSuggest' + kind).data('name', suggestion).text('Add suggested: ' + suggestion)
+            .toggleClass('d-none', !show);
+        $('#invoice' + kind + 'Name').val(suggestion);
     }
     async function openProduct(row) {
         if (working) return;
@@ -320,10 +329,8 @@ $(function () {
             $('#invoiceProductName').val(lineValue(row, 'name'));
             $('#invoiceProductPart').val(lineValue(row, 'partNumber').replace(/\s+/g, ''));
             $('#invoiceProductSku').val(lineValue(row, 'sku'));
-            $('#invoiceProductSupplierCode').val(lineValue(row, 'supplierProductCode'));
-            populate($('#invoiceProductCategory'), references.categories, line.category);
-            populate($('#invoiceProductBrand'), references.brands, lineValue(row, 'brand'));
-            $('#invoiceCategoryName').val(line.category || ''); $('#invoiceBrandName').val(lineValue(row, 'brand'));
+            showCatalogSuggestion('Category', references.categories, line.category);
+            showCatalogSuggestion('Brand', references.brands, lineValue(row, 'brand'));
             $('#invoiceProductPosition').empty().append(new Option('Not specified', ''));
             references.positions.forEach(p => $('#invoiceProductPosition').append(new Option(p.text, p.value)));
             productModal.show();
@@ -332,6 +339,10 @@ $(function () {
     }
     $('#invoiceProductCategory, #invoiceProductBrand').select2({theme: 'bootstrap-5', width: '100%', dropdownParent: $('#invoiceNewProductModal')});
     [['Category', 'invoiceNewCategoryPanel'], ['Brand', 'invoiceNewBrandPanel']].forEach(([kind, panel]) => {
+        $('#invoiceSuggest' + kind).on('click', function () {
+            $('#invoice' + kind + 'Name').val($(this).data('name'));
+            $('#invoiceSave' + kind).trigger('click');
+        });
         $('#invoiceToggle' + kind).on('click', function () {
             const open = $('#' + panel).prop('hidden'); $('#' + panel).prop('hidden', !open); $(this).attr('aria-expanded', String(open));
             if (open) $('#invoice' + kind + 'Name').trigger('focus');
@@ -349,6 +360,9 @@ $(function () {
                 let value = items.find(item => item.name.trim().toLowerCase() === name.toLowerCase());
                 if (!value) { value = await post(kind === 'Brand' ? '/brands/quick-create' : root + '/categories', {name, active: true}); items.push(value); }
                 populate($('#invoiceProduct' + kind), items, value.name);
+                if ($('#invoiceSuggest' + kind).data('name').toLowerCase() === value.name.trim().toLowerCase()) {
+                    $('#invoiceSuggest' + kind).addClass('d-none');
+                }
                 $('#' + panel).prop('hidden', true); $('#invoiceToggle' + kind).attr('aria-expanded', 'false'); $('#invoiceProductMessage').addClass('d-none');
             } catch (error) { productMessage(error.message); }
             finally { modalBusy = false; $('#invoiceNewProductForm button').prop('disabled', false); }
@@ -367,14 +381,8 @@ $(function () {
         if (modalBusy || !productRow) return;
         const name = $('#invoiceProductName').val().trim();
         const part = $('#invoiceProductPart').val().trim();
-        const supplierCode = $('#invoiceProductSupplierCode').val().trim();
-        if (supplierCode.length > 100) {
-            productMessage('Supplier code must be 100 characters or fewer.');
-            return;
-        }
-        if (!name || name.length > 200 || !/^[A-Za-z0-9._/\-]+$/.test(part) || part.length > 100 ||
-            !$('#invoiceProductCategory').val() || !$('#invoiceProductBrand').val()) {
-            productMessage('Enter a product name, valid part number without spaces, category and brand.');
+        if (!name || name.length > 200 || (part && !/^[A-Za-z0-9._/\-]+$/.test(part)) || part.length > 100) {
+            productMessage('Enter a product name. Leave part number blank to generate one, or enter it without spaces.');
             return;
         }
         modalBusy = true; $('#invoiceNewProductForm button').prop('disabled', true);
@@ -384,7 +392,6 @@ $(function () {
                 categoryId: Number($('#invoiceProductCategory').val()) || null, brandId: Number($('#invoiceProductBrand').val()) || null,
                 position: $('#invoiceProductPosition').val() || null, reorderLevel: 2, active: true
             });
-            productRow.find('.supplier-code').val(supplierCode);
             productRow.find('.invoice-product-select').append(new Option(product.text, product.id, true, true)).trigger('change');
             setRowStatus(productRow, 'New product created', true);
             modalBusy = false; productModal.hide();

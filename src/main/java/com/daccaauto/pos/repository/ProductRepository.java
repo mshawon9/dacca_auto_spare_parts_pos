@@ -44,6 +44,8 @@ public interface ProductRepository extends JpaRepository<ProductEntity, Long> {
 
     boolean existsByBrandIdAndNormalizedPartNumber(Long brandId, String normalizedPartNumber);
 
+    boolean existsByNormalizedPartNumber(String normalizedPartNumber);
+
     boolean existsByBrandIdAndNormalizedPartNumberAndIdNot(Long brandId, String normalizedPartNumber, Long id);
 
     Optional<ProductEntity> findByBrandIdAndNormalizedPartNumber(Long brandId, String normalizedPartNumber);

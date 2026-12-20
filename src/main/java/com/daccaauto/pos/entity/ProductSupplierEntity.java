@@ -40,6 +40,10 @@ public class ProductSupplierEntity extends BaseEntity {
     @Column(name = "supplier_product_code", length = 100)
     private String supplierProductCode;
 
+    @Size(max = 200)
+    @Column(name = "invoice_item_name", length = 200)
+    private String invoiceItemName;
+
     @NotBlank
     @Size(max = 60)
     @Column(name = "price_input", nullable = false, length = 60)

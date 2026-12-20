@@ -32,7 +32,8 @@ public interface ProductSupplierRepository extends JpaRepository<ProductSupplier
         select p from ProductSupplierEntity mapping
         join mapping.product p join fetch p.brand b
         where mapping.supplier.id = :supplierId and mapping.active = true and p.active = true
-        and function('regexp_replace', lower(mapping.supplierProductCode), '[[:space:]]+', '') = :code
+        and (function('regexp_replace', lower(mapping.supplierProductCode), '[[:space:]]+', '') = :code
+          or function('regexp_replace', lower(mapping.invoiceItemName), '[[:space:]]+', '') = :code)
         order by p.id
         """)
     List<com.daccaauto.pos.entity.ProductEntity> matchInvoiceSupplierCode(Long supplierId, String code,

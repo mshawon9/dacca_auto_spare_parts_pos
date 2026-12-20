@@ -213,9 +213,7 @@
                                             </div>
                                             <div class="small text-muted line-piece-cost" aria-live="polite"></div>
                                             <button type="button" class="btn btn-link btn-sm line-options-toggle d-md-none" aria-expanded="false">Details</button>
-                                            <input type="text" class="form-control form-control-sm supplier-code purchase-supplier-code mt-1"
-                                                   data-field="supplierProductCode" maxlength="100"
-                                                   aria-label="Supplier product code" placeholder="Supplier product code"
+                                            <input type="hidden" class="supplier-code" data-field="supplierProductCode"
                                                    th:value="${line.supplierProductCode}">
                                         </td>
                                         <td data-label="Qty"><input type="number" class="form-control form-control-sm line-quantity" data-field="quantity" min="1" step="1" th:value="${line.quantity}"></td>
@@ -317,9 +315,9 @@
 <script src="/resources/js/select2.min.js"></script>
 <div id="purchaseOrderPageData" class="d-none" th:attr="data-default-tax-percent=${defaultTaxPercent},data-ai-timeout-seconds=${invoiceAiTimeoutSeconds}"></div>
 <script src="/resources/js/purchase-date.js"></script>
-<script src="/resources/js/purchase-order-form.js?v=20261216-supplier-code"></script>
+<script src="/resources/js/purchase-order-form.js?v=automatic-supplier-code"></script>
 <script src="/resources/js/qrcode.min.js"></script>
 <script src="/resources/js/purchase-supplier.js"></script>
-<script src="/resources/js/purchase-invoice-import.js?v=20261216-supplier-code"></script>
+<script src="/resources/js/purchase-invoice-import.js?v=catalog-suggestions"></script>
 </body>
 </html>

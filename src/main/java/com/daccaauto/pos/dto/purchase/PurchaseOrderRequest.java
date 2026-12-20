@@ -59,6 +59,9 @@ public class PurchaseOrderRequest {
         @Size(max = 100)
         private String supplierProductCode;
 
+        @Size(max = 200)
+        private String invoiceItemName;
+
         private BigDecimal quantity;
 
         private com.daccaauto.pos.entity.PurchaseUnit purchaseUnit = com.daccaauto.pos.entity.PurchaseUnit.PC;

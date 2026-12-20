@@ -58,8 +58,19 @@ public class PurchaseInvoiceController {
     @PostMapping("/categories")
     public ProductCategoryResponse category(@Valid @RequestBody ProductCategoryCreateRequest request) { return categories.create(request); }
 
+    public record QuickProduct(@jakarta.validation.constraints.NotBlank @Size(max = 200) String name,
+                               @Size(max = 100) String partNumber, @Size(max = 100) String sku,
+                               Long categoryId, Long brandId, ProductPosition position) { }
+
     @PostMapping("/products")
-    public PurchaseOrderController.ProductOption product(@Valid @RequestBody ProductCreateRequest request) {
+    public PurchaseOrderController.ProductOption product(@Valid @RequestBody QuickProduct input) {
+        var request = new ProductCreateRequest();
+        request.setName(input.name());
+        request.setPartNumber(input.partNumber());
+        request.setSku(input.sku());
+        request.setCategoryId(input.categoryId());
+        request.setBrandId(input.brandId());
+        request.setPosition(input.position());
         var product = products.create(request);
         return new PurchaseOrderController.ProductOption(product.id(), product.name() + " | Category: " + product.categoryName()
             + " | Brand: " + product.brandName() + " | Part: " + product.partNumber());

@@ -15,9 +15,35 @@ public class PurchaseInvoiceProductService {
     private final ProductService products;
     private final BrandCategoryRepository mappings;
     private final BrandCategoryService brands;
+    private final com.daccaauto.pos.repository.BrandRepository brandRepository;
+    private final com.daccaauto.pos.repository.ProductCategoryRepository categoryRepository;
+    private final com.daccaauto.pos.repository.ProductRepository productRepository;
+    private final BrandService brandService;
+    private final ProductCategoryService categoryService;
 
     @Transactional
     public ProductResponse create(ProductCreateRequest request) {
+        if (request.getCategoryId() == null) {
+            request.setCategoryId(categoryRepository.findByNameIgnoreCase("GENERIC").map(c -> c.getId()).orElseGet(() -> {
+                var input = new com.daccaauto.pos.dto.category.ProductCategoryCreateRequest();
+                input.setName("GENERIC");
+                return categoryService.create(input).id();
+            }));
+        }
+        if (request.getBrandId() == null) {
+            request.setBrandId(brandRepository.findByNameIgnoreCase("GENERIC").map(b -> b.getId()).orElseGet(() -> {
+                var input = new com.daccaauto.pos.dto.brand.BrandCreateRequest();
+                input.setName("GENERIC");
+                return brandService.create(input).id();
+            }));
+        }
+        if (request.getPartNumber() == null || request.getPartNumber().isBlank()) {
+            String category = categoryRepository.findById(request.getCategoryId()).orElseThrow().getName();
+            String brand = brandRepository.findById(request.getBrandId()).orElseThrow().getName();
+            request.setPartNumber(generatePartNumber(category, brand, request.getName(), productRepository::existsByNormalizedPartNumber));
+        } else if (!request.getPartNumber().matches("[A-Za-z0-9._/\\-]+")) {
+            throw new com.daccaauto.pos.exception.DuplicateResourceException("Part number cannot contain spaces or unsupported characters.");
+        }
         if (!mappings.existsByBrandIdAndCategoryIdAndActiveTrue(request.getBrandId(), request.getCategoryId())) {
             var existing = mappings.findByCategory_Id(request.getCategoryId()).stream()
                 .filter(m -> m.getBrand().getId().equals(request.getBrandId())).findFirst();
@@ -36,5 +62,16 @@ public class PurchaseInvoiceProductService {
             }
         }
         return products.create(request);
+    }
+
+    static String generatePartNumber(String category, String brand, String name, java.util.function.Predicate<String> exists) {
+        String seed = (category.strip() + "\n" + brand.strip() + "\n" + name.strip()).toUpperCase(java.util.Locale.ROOT);
+        for (int attempt = 0; attempt < 100; attempt++) {
+            var crc = new java.util.zip.CRC32();
+            crc.update((seed + "\n" + attempt).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            String candidate = String.format(java.util.Locale.ROOT, "PN%08X", crc.getValue());
+            if (!exists.test(candidate)) return candidate;
+        }
+        throw new com.daccaauto.pos.exception.DuplicateResourceException("Could not assign a part number. Enter one manually.");
     }
 }

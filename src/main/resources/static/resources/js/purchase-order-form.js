@@ -134,13 +134,14 @@ $(function () {
                 '<input type="hidden" class="line-id" data-field="id">' +
                 '<input type="hidden" class="line-product-id" data-field="productId">' +
                 '<input type="hidden" class="line-product-text" data-field="productText">' +
+                '<input type="hidden" class="line-invoice-item-name" data-field="invoiceItemName">' +
                 '<div class="fw-semibold product-label purchase-product-label"></div>' +
                 '<div class="d-flex flex-wrap gap-2 mt-1 purchase-unit-fields">' +
                 '<label class="small">Unit<select class="form-select form-select-sm line-purchase-unit" data-field="purchaseUnit" aria-label="Purchase unit"><option value="">Select unit</option><option>PC</option><option>CTN</option><option>SET</option></select></label>' +
                 '<label class="small">Pieces/unit<input type="number" class="form-control form-control-sm line-pieces-per-unit" data-field="piecesPerUnit" min="1" max="1000000" step="1" value="1" aria-label="Pieces per purchase unit"></label></div>' +
                 '<div class="small text-muted line-piece-cost" aria-live="polite"></div>' +
                 '<button type="button" class="btn btn-link btn-sm line-options-toggle d-md-none" aria-expanded="false">Details</button>' +
-                '<input type="text" class="form-control form-control-sm supplier-code purchase-supplier-code mt-1" data-field="supplierProductCode" maxlength="100" aria-label="Supplier product code" placeholder="Supplier product code">' +
+                '<input type="hidden" class="supplier-code" data-field="supplierProductCode">' +
                 '</td>' +
                 '<td data-label="Qty"><input type="number" class="form-control form-control-sm line-quantity" data-field="quantity" min="1" step="1" value="1"></td>' +
                 '<td data-label="Unit Price"><input type="number" class="form-control form-control-sm line-unit-price" data-field="unitPrice" min="0.01" step="0.01" placeholder="0.00"></td>' +
@@ -175,7 +176,11 @@ $(function () {
         $(document).on('purchase:load-extracted', function (_, batch) {
             batch.rows = batch.lines.slice().reverse().map(function (line) {
                 const text = [line.name || 'Unmatched invoice item', line.brand, line.partNumber].filter(Boolean).join(' | ');
-                return addLine({id: '', text: text}, line).attr('data-invoice-source', 'ai').data('extracted-line', line);
+                const row = addLine({id: '', text: text}, line).attr('data-invoice-source', 'ai').data('extracted-line', line);
+                const name = (line.name || '').trim();
+                row.find('.line-invoice-item-name').val(name);
+                if (!row.find('.supplier-code').val() && name.length <= 100) row.find('.supplier-code').val(name);
+                return row;
             }).reverse();
         });
         $(document).on('purchase:refresh-lines', function () { reindexLines(); calculateTotals(); });

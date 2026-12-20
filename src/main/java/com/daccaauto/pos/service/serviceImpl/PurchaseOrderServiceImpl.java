@@ -219,7 +219,7 @@ public class PurchaseOrderServiceImpl implements PurchaseOrderService {
             order.getLines().add(orderLine);
 
             BigDecimal pieceCost = PurchaseUnits.pieceCost(line.unitPrice(), line.piecesPerUnit());
-            upsertSupplierProduct(supplier, product, line.supplierProductCode(), pieceCost);
+            upsertSupplierProduct(supplier, product, line.supplierProductCode(), line.invoiceItemName(), pieceCost);
             increaseStock(store, product, PurchaseUnits.stockQuantity(line.quantity(), line.piecesPerUnit()),
                 pieceCost, "Purchase invoice " + invoiceId);
         }
@@ -258,6 +258,7 @@ public class PurchaseOrderServiceImpl implements PurchaseOrderService {
             lines.add(new ValidatedLine(
                 line.getProductId(),
                 trimToNull(line.getSupplierProductCode()),
+                trimToNull(line.getInvoiceItemName()),
                 quantity,
                 unitPrice,
                 taxPercent,
@@ -271,13 +272,15 @@ public class PurchaseOrderServiceImpl implements PurchaseOrderService {
     private void upsertSupplierProduct(SupplierEntity supplier,
                                        ProductEntity product,
                                        String supplierProductCode,
+                                       String invoiceItemName,
                                        BigDecimal unitPrice) {
         productSupplierRepository.findByProductIdAndSupplierId(product.getId(), supplier.getId())
             .ifPresentOrElse(existing -> {
-                if (supplierProductCode != null && !supplierProductCode.isBlank()) {
+                if (trimToNull(existing.getSupplierProductCode()) == null && supplierProductCode != null) {
                     existing.setSupplierProductCode(supplierProductCode);
                 }
                 existing.setPriceInput(unitPrice.toPlainString());
+                if (invoiceItemName != null) existing.setInvoiceItemName(invoiceItemName);
                 existing.setPriceValue(unitPrice);
                 existing.setCurrency("AED");
                 existing.setActive(true);
@@ -287,6 +290,7 @@ public class PurchaseOrderServiceImpl implements PurchaseOrderService {
                 mapping.setSupplier(supplier);
                 mapping.setProduct(product);
                 mapping.setSupplierProductCode(supplierProductCode);
+                mapping.setInvoiceItemName(invoiceItemName);
                 mapping.setPriceInput(unitPrice.toPlainString());
                 mapping.setPriceValue(unitPrice);
                 mapping.setCurrency("AED");
@@ -513,6 +517,7 @@ public class PurchaseOrderServiceImpl implements PurchaseOrderService {
     private record ValidatedLine(
         Long productId,
         String supplierProductCode,
+        String invoiceItemName,
         BigDecimal quantity,
         BigDecimal unitPrice,
         BigDecimal taxPercent,
