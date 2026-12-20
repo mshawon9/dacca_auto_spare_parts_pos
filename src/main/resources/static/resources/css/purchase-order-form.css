@@ -27,21 +27,8 @@
 .purchase-entry-page .purchase-quick-row .form-label { font-size: .8rem; font-weight: 600; margin-bottom: .35rem; }
 .purchase-entry-page .purchase-quick-row .form-control { text-align: right; }
 .purchase-entry-page #purchaseForm { overflow: visible; }
-.purchase-entry-page .purchase-lines-wrapper {
-    max-height: min(58vh, 640px);
-    min-height: 240px;
-    overflow: auto;
-    scrollbar-gutter: stable;
-    /* Continue scrolling the page when the items reach either edge. */
-    overscroll-behavior: auto;
-    -webkit-overflow-scrolling: touch;
-    scrollbar-width: thin;
-    scrollbar-color: var(--bs-border-color) transparent;
-}
-.purchase-entry-page .purchase-lines-wrapper::-webkit-scrollbar { width: 8px; height: 8px; }
-.purchase-entry-page .purchase-lines-wrapper::-webkit-scrollbar-thumb { background: var(--bs-border-color); border-radius: 8px; }
-.purchase-entry-page .purchase-lines-wrapper::-webkit-scrollbar-track { background: transparent; }
-.purchase-entry-page #purchaseLineTable thead { position: sticky; top: 0; z-index: 1; }
+.purchase-entry-page .purchase-lines-wrapper { overflow: visible; }
+.purchase-entry-page #purchaseLineTable thead { position: static; }
 .purchase-entry-page #purchaseLineTable th { font-size: .75rem; color: var(--bs-secondary-color); padding-top: .85rem; padding-bottom: .85rem; }
 .purchase-entry-page #purchaseLineTable td { padding-top: .8rem; padding-bottom: .8rem; }
 .purchase-entry-page #purchaseLineTable col:nth-child(1) { width: 30%; }
@@ -82,7 +69,7 @@
     .purchase-entry-page .purchase-quick-row .form-control { min-height: 42px; font-size: 16px; }
     .purchase-entry-page #addSelectedProductButton { min-height: 42px; font-size: .875rem; padding-left: .5rem; padding-right: .5rem; }
     .purchase-entry-page #addSelectedProductButton i { display: none; }
-    .purchase-entry-page .purchase-lines-wrapper { min-height: 220px; max-height: 52svh; background: var(--bs-tertiary-bg); scrollbar-gutter: auto; }
+    .purchase-entry-page .purchase-lines-wrapper { background: var(--bs-tertiary-bg); }
     .purchase-entry-page #purchaseLineTable,
     .purchase-entry-page #purchaseLineTable tbody { display: block; width: 100%; }
     .purchase-entry-page #purchaseLineTable colgroup,
