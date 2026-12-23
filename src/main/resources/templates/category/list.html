@@ -130,18 +130,23 @@
                                     <th style="width: 80px;">ID</th>
                                     <th>Name</th>
                                     <th>Description</th>
+                                    <th>Invoice Display</th>
                                     <th>Status</th>
                                     <th class="text-end" style="width: 220px;">Actions</th>
                                 </tr>
                                 </thead>
                                 <tbody>
                                 <tr th:if="${#lists.isEmpty(categories)}">
-                                    <td colspan="5" class="text-center text-muted py-4"> No categories found.</td>
+                                    <td colspan="6" class="text-center text-muted py-4"> No categories found.</td>
                                 </tr>
                                 <tr th:each="item : ${categories}">
                                     <td th:text="${item.id()}">1</td>
                                     <td class="fw-semibold" th:text="${item.name()}">Brake Pad</td>
                                     <td th:text="${item.description() != null ? item.description() : '-'}">Description
+                                    </td>
+                                    <td>
+                                        <span th:if="${item.hideInInvoice}" class="badge text-bg-secondary">Hidden</span>
+                                        <span th:unless="${item.hideInInvoice}" class="badge text-bg-success">Shown</span>
                                     </td>
                                     <td><span th:if="${item.active()}" class="badge text-bg-success">Active</span> <span
                                             th:unless="${item.active()}" class="badge text-bg-secondary">Inactive</span>
@@ -206,6 +211,14 @@
                                 <div class="invalid-feedback" th:if="${#fields.hasErrors('description')}"
                                      th:errors="*{description}"> Description error
                                 </div>
+                            </div>
+                            <div class="form-check mb-3">
+                                <input class="form-check-input" type="checkbox" id="hideInInvoice"
+                                       th:field="*{hideInInvoice}">
+                                <label class="form-check-label" for="hideInInvoice">
+                                    Hide category name in invoice
+                                </label>
+                                <div class="form-text">By default, category names are shown. Select this option only for categories that should be hidden.</div>
                             </div>
                             <div class="mb-3 brand-picker">
                                 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">

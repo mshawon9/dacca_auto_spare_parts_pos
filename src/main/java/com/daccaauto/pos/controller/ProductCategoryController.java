@@ -154,6 +154,7 @@ public class ProductCategoryController {
         ProductCategoryUpdateRequest form = new ProductCategoryUpdateRequest();
         form.setName(category.name());
         form.setDescription(category.description());
+        form.setHideInInvoice(category.hideInInvoice());
         form.setActive(category.active());
         form.setBrandIds(new LinkedHashSet<>(
                 brandCategoryService.getBrandsByCategoryId(id)

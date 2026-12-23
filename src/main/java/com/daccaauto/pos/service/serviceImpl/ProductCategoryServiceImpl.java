@@ -44,6 +44,7 @@ public class ProductCategoryServiceImpl implements ProductCategoryService {
         ProductCategoryEntity entity = new ProductCategoryEntity();
         entity.setName(name);
         entity.setDescription(trimToNull(request.getDescription()));
+        entity.setHideInInvoice(request.getHideInInvoice() != null && request.getHideInInvoice());
         entity.setActive(request.getActive() == null || request.getActive());
 
         try {
@@ -73,6 +74,7 @@ public class ProductCategoryServiceImpl implements ProductCategoryService {
 
         entity.setName(name);
         entity.setDescription(trimToNull(request.getDescription()));
+        entity.setHideInInvoice(request.getHideInInvoice() != null && request.getHideInInvoice());
         entity.setActive(request.getActive() == null || request.getActive());
 
         ProductCategoryEntity saved = categoryRepository.save(entity);
@@ -177,6 +179,7 @@ public class ProductCategoryServiceImpl implements ProductCategoryService {
                 entity.getId(),
                 entity.getName(),
                 entity.getDescription(),
+                entity.isHideInInvoice(),
                 entity.isActive()
         );
     }

@@ -134,6 +134,7 @@ $(function () {
 
         $('#name').val('');
         $('#description').val('');
+        $('#hideInInvoice').prop('checked', false);
         $('#active').prop('checked', true);
         $('#brandIds').val([]).trigger('change');
         window.refreshCategoryBrandPicker && window.refreshCategoryBrandPicker();
@@ -149,6 +150,7 @@ $(function () {
 
             $('#name').val(data.name || '');
             $('#description').val(data.description || '');
+            $('#hideInInvoice').prop('checked', data.hideInInvoice === true);
             $('#active').prop('checked', data.active === true);
 
             $('#brandIds').val((data.brandIds || []).map(String)).trigger('change');

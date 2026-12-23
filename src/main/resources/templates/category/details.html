@@ -53,6 +53,12 @@
                                     <dt class="col-sm-4">Description</dt>
                                     <dd class="col-sm-8" th:text="${category.description() != null ? category.description() : '-'}">Description</dd>
 
+                                    <dt class="col-sm-4">Invoice Display</dt>
+                                    <dd class="col-sm-8">
+                                        <span th:if="${category.hideInInvoice}" class="badge text-bg-secondary">Hidden</span>
+                                        <span th:unless="${category.hideInInvoice}" class="badge text-bg-success">Shown</span>
+                                    </dd>
+
                                     <dt class="col-sm-4">Status</dt>
                                     <dd class="col-sm-8">
                                         <span th:if="${category.active()}" class="badge text-bg-success">Active</span>

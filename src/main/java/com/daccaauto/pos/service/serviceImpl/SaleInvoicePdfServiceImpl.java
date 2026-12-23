@@ -2,6 +2,8 @@ package com.daccaauto.pos.service.serviceImpl;
 
 import com.daccaauto.pos.dto.sale.SaleInvoicePdfLine;
 import com.daccaauto.pos.entity.CustomerEntity;
+import com.daccaauto.pos.entity.ProductEntity;
+import com.daccaauto.pos.entity.PurchaseUnit;
 import com.daccaauto.pos.entity.SaleEntity;
 import com.daccaauto.pos.entity.SaleLineEntity;
 import com.daccaauto.pos.entity.VatMode;
@@ -47,12 +49,16 @@ public class SaleInvoicePdfServiceImpl implements SaleInvoicePdfService {
             .orElseThrow(() -> new ResourceNotFoundException("Sale not found: " + saleId));
         try {
             JasperReport report = loadReport();
-            JasperPrint print = JasperFillManager.fillReport(
-                report,
-                parameters(sale),
-                new JRBeanCollectionDataSource(lines(sale))
-            );
-            return JasperExportManager.exportReportToPdf(print);
+            Map<String, Object> reportParameters = parameters(sale);
+            try (InputStream logo = new ClassPathResource("images/dacca_auto_spare.jpg").getInputStream()) {
+                reportParameters.put("P_COMPANY_LOGO", logo);
+                JasperPrint print = JasperFillManager.fillReport(
+                    report,
+                    reportParameters,
+                    new JRBeanCollectionDataSource(lines(sale))
+                );
+                return JasperExportManager.exportReportToPdf(print);
+            }
         } catch (JRException | IOException ex) {
             throw new IllegalStateException("Could not generate invoice PDF", ex);
         }
@@ -104,7 +110,7 @@ public class SaleInvoicePdfServiceImpl implements SaleInvoicePdfService {
         BigDecimal subTotal = lineSubTotal(sale, line, lineTotal);
         return new SaleInvoicePdfLine(
             index,
-            line.getProduct().getName() + (line.getSaleUnit().name().equals("PC") ? "" : " (" + line.getSaleUnit() + ")"),
+            buildProductDescription(line.getProduct(), line),
             line.getProduct().getPartNumber(),
             line.getQuantity(),
             money(line.getUnitPrice()),
@@ -113,6 +119,35 @@ public class SaleInvoicePdfServiceImpl implements SaleInvoicePdfService {
             lineTotal.subtract(subTotal).setScale(PRICE_SCALE, RoundingMode.HALF_UP),
             lineTotal
         );
+    }
+
+    private String buildProductDescription(ProductEntity product, SaleLineEntity line) {
+        return buildProductDescription(product, line.getSaleUnit());
+    }
+
+    static String buildProductDescription(ProductEntity product, PurchaseUnit saleUnit) {
+        String category = product.getCategory() == null || product.getCategory().isHideInInvoice()
+            ? null
+            : trimToNull(product.getCategory().getName());
+        String productName = trimToNull(product.getName());
+
+        if (category != null && productName != null
+            && (productName.equalsIgnoreCase(category)
+                || productName.regionMatches(true, 0, category + " ", 0, category.length() + 1))) {
+            category = null;
+        }
+
+        String description = category == null
+            ? productName
+            : (productName == null ? category : category + " | " + productName);
+        if (saleUnit != null && !saleUnit.name().equals("PC") && description != null) {
+            description += " (" + saleUnit + ")";
+        }
+        return description;
+    }
+
+    private static String trimToNull(String value) {
+        return value == null || value.trim().isEmpty() ? null : value.trim();
     }
 
     private BigDecimal lineSubTotal(SaleEntity sale, SaleLineEntity line, BigDecimal lineTotal) {

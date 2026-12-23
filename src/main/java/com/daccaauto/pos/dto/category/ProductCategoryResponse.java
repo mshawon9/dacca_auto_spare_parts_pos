@@ -4,6 +4,7 @@ public record ProductCategoryResponse(
     Long id,
     String name,
     String description,
+    boolean hideInInvoice,
     boolean active
 ) {
 }

@@ -41,6 +41,9 @@ public class ProductCategoryEntity extends BaseEntity {
     @Size(max = 255)
     private String description;
 
+    @Column(name = "hide_in_invoice", nullable = false)
+    private boolean hideInInvoice = false;
+
     @Column(nullable = false)
     private boolean active = true;
 }

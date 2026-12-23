@@ -19,6 +19,8 @@ public class ProductCategoryUpdateRequest {
     @Size(max = 255)
     private String description;
 
+    private Boolean hideInInvoice = false;
+
     private Boolean active = true;
 
     private Set<Long> brandIds = new LinkedHashSet<>();
