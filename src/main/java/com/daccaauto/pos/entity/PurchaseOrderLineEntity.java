@@ -32,6 +32,18 @@ public class PurchaseOrderLineEntity extends BaseEntity {
     @Column(name = "supplier_product_code", length = 100)
     private String supplierProductCode;
 
+    @Size(max = 200)
+    @Column(name = "invoice_item_name", length = 200)
+    private String invoiceItemName;
+
+    @Size(max = 100)
+    @Column(name = "invoice_supplier_code", length = 100)
+    private String invoiceSupplierCode;
+
+    @Size(max = 100)
+    @Column(name = "invoice_part_number", length = 100)
+    private String invoicePartNumber;
+
     @NotNull
     @DecimalMin("1")
     @Column(nullable = false, precision = 19, scale = 3)

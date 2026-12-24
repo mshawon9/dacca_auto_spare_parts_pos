@@ -18,7 +18,12 @@ public interface ProductRepository extends JpaRepository<ProductEntity, Long> {
     @Query("select p from ProductEntity p join fetch p.brand b where p.active = true and lower(trim(p.barcode)) = :barcode and (:brand is null or lower(b.name) = :brand) order by p.id")
     List<ProductEntity> matchInvoiceBarcode(String barcode, String brand, Pageable pageable);
 
-    @Query("select p from ProductEntity p join fetch p.brand b where p.active = true and p.normalizedPartNumber = :part and (:brand is null or lower(b.name) = :brand) order by p.id")
+    @Query("""
+        select p from ProductEntity p join fetch p.brand b where p.active = true
+        and (p.normalizedPartNumber = :part or exists (select alt.id from ProductAlternativePartNumberEntity alt
+            where alt.product.id = p.id and function('regexp_replace', upper(alt.partNumber), '[[:space:]_./-]+', '') = :part))
+        and (:brand is null or lower(b.name) = :brand) order by p.id
+        """)
     List<ProductEntity> matchInvoicePart(String part, String brand, Pageable pageable);
 
     @Query("select p from ProductEntity p join fetch p.brand b where p.active = true and lower(p.sku) = :sku and (:brand is null or lower(b.name) = :brand) order by p.id")
@@ -41,6 +46,15 @@ public interface ProductRepository extends JpaRepository<ProductEntity, Long> {
         order by p.name, p.id
         """)
     List<ProductEntity> matchInvoiceDescription(String pattern, String brand, Pageable pageable);
+
+    @Query("""
+        select p from ProductEntity p join fetch p.brand b
+        where p.active = true and length(trim(p.name)) >= 4
+          and locate(lower(trim(p.name)), :invoiceName) > 0
+          and (:brand is null or lower(b.name) = :brand)
+        order by length(p.name) desc, p.id
+        """)
+    List<ProductEntity> matchInvoiceContainedName(String invoiceName, String brand, Pageable pageable);
 
     boolean existsByBrandIdAndNormalizedPartNumber(Long brandId, String normalizedPartNumber);
 

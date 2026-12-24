@@ -28,7 +28,7 @@ class PurchaseInvoiceMatchServiceTest {
         var mappings = (com.daccaauto.pos.repository.ProductSupplierRepository) Proxy.newProxyInstance(
             ProductRepository.class.getClassLoader(), new Class<?>[]{com.daccaauto.pos.repository.ProductSupplierRepository.class},
             (proxy, method, args) -> {
-                assertEquals("matchInvoiceSupplierCode", method.getName());
+                assertTrue(method.getName().startsWith("matchInvoiceSupplier"));
                 assertEquals(7L, args[0]);
                 return results.getOrDefault(method.getName(), List.of());
             });
@@ -37,6 +37,14 @@ class PurchaseInvoiceMatchServiceTest {
 
     @Test void normalizesOnlyPartSeparatorsAndPreservesLeadingZeros() {
         assertEquals("001ABC", PurchaseInvoiceMatchService.normalizePart(" 00-1_ab.c/ "));
+    }
+
+    @Test void explicitBarcodeMatchesAndConflictsStillRequireSelection() {
+        var barcode = new PurchaseInvoiceMatchService.Query(null, null, null, null, null, null, "001234567890");
+        assertEquals("MATCHED", service(Map.of("matchInvoiceBarcode", List.of(product(1, "KYB")))).match(barcode).status());
+        var conflicting = new PurchaseInvoiceMatchService.Query(null, "AB-123", null, null, null, null, "001234567890");
+        assertEquals("CHOOSE_PRODUCT", service(Map.of("matchInvoiceBarcode", List.of(product(1, "KYB")),
+            "matchInvoicePart", List.of(product(2, "KYB")))).match(conflicting).status());
     }
 
     @Test void emergencyStickerNameMatchesSupplierMappingDespiteExtractedBrand() {
@@ -120,12 +128,42 @@ class PurchaseInvoiceMatchServiceTest {
         assertEquals("Invoice part number matches SKU", match.candidates().getFirst().reason());
     }
 
-    @Test void invoiceNameAndPartNumberConflictsRequireChoice() {
+    @Test void explicitReferenceAndSupplierIdentifierConflictsRequireChoice() {
         var match = service(Map.of("matchInvoicePart", List.of(product(1, "KYB")),
             "matchInvoiceSupplierCode", List.of(product(2, "KYB"))))
             .match(new PurchaseInvoiceMatchService.Query("SUP-01", "AB-123", null, null, 7L, null));
         assertEquals("CHOOSE_PRODUCT", match.status());
         assertEquals(2, match.candidates().size());
+    }
+
+    @Test void genericRememberedDescriptionNeverOverridesANewItemCode() {
+        var match = service(Map.of("matchInvoiceSupplierName", List.of(product(1, "GENERIC"))))
+            .match(new PurchaseInvoiceMatchService.Query("STABILIZER LINK", "CLT14", null, null, 7L, "555SL3690L"));
+        assertEquals("CHOOSE_PRODUCT", match.status());
+        assertTrue(match.candidates().getFirst().reason().contains("confirm"));
+    }
+
+    @Test void renamedProductsMatchThreeDistinctSupplierCodesAndReferences() {
+        var renamed = List.of(product(1, "555"), product(2, "555"), product(3, "555"));
+        for (int i = 0; i < 3; i++) renamed.get(i).setName("My catalog link " + i);
+        var codes = Map.of("555sl3640", renamed.get(0), "clt29", renamed.get(0), "555sl3690l", renamed.get(1),
+            "clt14", renamed.get(1), "555sl3690r", renamed.get(2), "clt15", renamed.get(2));
+        var catalog = (ProductRepository) Proxy.newProxyInstance(ProductRepository.class.getClassLoader(), new Class<?>[]{ProductRepository.class},
+            (proxy, method, args) -> List.of());
+        var mappings = (com.daccaauto.pos.repository.ProductSupplierRepository) Proxy.newProxyInstance(ProductRepository.class.getClassLoader(),
+            new Class<?>[]{com.daccaauto.pos.repository.ProductSupplierRepository.class}, (proxy, method, args) -> {
+                assertEquals(7L, args[0]);
+                if (method.getName().equals("matchInvoiceSupplierName")) return renamed;
+                var found = codes.get(args[1]); return found == null ? List.of() : List.of(found);
+            });
+        var matcher = new PurchaseInvoiceMatchService(catalog, mappings);
+        String[] itemCodes = {"555SL3640", "555SL3690L", "555SL3690R"};
+        String[] refs = {"CLT29", "CLT14", "CLT15"};
+        for (int i = 0; i < 3; i++) {
+            var match = matcher.match(new PurchaseInvoiceMatchService.Query("STABILIZER LINK", refs[i], null, null, 7L, itemCodes[i]));
+            assertEquals("MATCHED", match.status()); assertEquals(i + 1L, match.candidates().getFirst().id());
+            assertEquals(i + 1L, matcher.match(new PurchaseInvoiceMatchService.Query("STABILIZER LINK", refs[i], null, null, 7L, null)).candidates().getFirst().id());
+        }
     }
 
     @Test void uniquePartNumberIsMatched() {
@@ -144,6 +182,14 @@ class PurchaseInvoiceMatchServiceTest {
         var match = service(Map.of("matchInvoiceName", List.of(product(1, "KYB"))))
             .match(new PurchaseInvoiceMatchService.Query("Brake Pad", null, null, null));
         assertEquals("CHOOSE_PRODUCT", match.status());
+    }
+
+    @Test void supplierDescriptionWithExtraSizeCanSuggestBaseNameButNeverAutoSelectsIt() {
+        var sticker = product(1, "GENERIC"); sticker.setName("EMERGENCY STICKER");
+        var match = service(Map.of("matchInvoiceContainedName", List.of(sticker)))
+            .match(new PurchaseInvoiceMatchService.Query("EMERGENCY STICKER (12X18)", null, null, null));
+        assertEquals("CHOOSE_PRODUCT", match.status());
+        assertTrue(match.candidates().getFirst().reason().contains("confirm specifications"));
     }
 
     @Test void categoryPrefixedNameCanBeOfferedWithoutAnyIdentifiers() {

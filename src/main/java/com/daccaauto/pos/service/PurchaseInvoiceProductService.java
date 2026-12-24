@@ -23,6 +23,10 @@ public class PurchaseInvoiceProductService {
 
     @Transactional
     public ProductResponse create(ProductCreateRequest request) {
+        if (request.getAlternativePartNumber() != null && java.util.Arrays.stream(request.getAlternativePartNumber().split(","))
+            .anyMatch(part -> part.trim().length() > 100)) {
+            throw new com.daccaauto.pos.exception.DuplicateResourceException("Each alternative part number must be 100 characters or fewer.");
+        }
         if (request.getCategoryId() == null) {
             request.setCategoryId(categoryRepository.findByNameIgnoreCase("GENERIC").map(c -> c.getId()).orElseGet(() -> {
                 var input = new com.daccaauto.pos.dto.category.ProductCategoryCreateRequest();
@@ -62,6 +66,16 @@ public class PurchaseInvoiceProductService {
             }
         }
         return products.create(request);
+    }
+
+    @Transactional(readOnly = true)
+    public String suggestPartNumber(String name, Long categoryId, Long brandId, boolean regenerate) {
+        String category = categoryId == null ? "GENERIC" : categoryRepository.findById(categoryId)
+            .orElseThrow(() -> new com.daccaauto.pos.exception.ResourceNotFoundException("Category not found")).getName();
+        String brand = brandId == null ? "GENERIC" : brandRepository.findById(brandId)
+            .orElseThrow(() -> new com.daccaauto.pos.exception.ResourceNotFoundException("Brand not found")).getName();
+        return generatePartNumber(category, brand, name + (regenerate ? "#" + java.util.UUID.randomUUID() : ""),
+            productRepository::existsByNormalizedPartNumber);
     }
 
     static String generatePartNumber(String category, String brand, String name, java.util.function.Predicate<String> exists) {

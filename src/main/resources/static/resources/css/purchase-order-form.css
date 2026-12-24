@@ -118,6 +118,21 @@
     .purchase-entry-page #invoiceImportCard > .card-header > div:last-child { width: 100%; }
     .purchase-entry-page #invoiceImportCard > .card-header > div:last-child .btn { flex: 1; font-size: .75rem; }
 }
+.purchase-entry-page .purchase-error-notice {
+    position: fixed;
+    right: 1rem;
+    bottom: 1rem;
+    width: min(420px, calc(100vw - 2rem));
+    max-height: 40vh;
+    overflow-y: auto;
+    z-index: 1085;
+    margin: 0;
+    color: #842029;
+    background: #f8d7da;
+    border-color: #f1aeb5;
+    overflow-wrap: anywhere;
+}
+.purchase-entry-page .purchase-line-error { display: block; color: #b02a37; margin-top: .35rem; }
 .purchase-entry-page .purchase-quick-total { white-space: nowrap; }
 .purchase-entry-page .purchase-unit-fields label { max-width: 110px; }
 .purchase-entry-page .purchase-product-label { overflow-wrap: anywhere; }
@@ -144,3 +159,23 @@
 .purchase-entry-page .invoice-resolved:not(.invoice-editing) .invoice-line-resolution .select2-container,
 .purchase-entry-page .invoice-resolved:not(.invoice-editing) .invoice-recheck,
 .purchase-entry-page .invoice-resolved:not(.invoice-editing) .invoice-new-product { display: none; }
+.purchase-entry-page #purchaseLineTable tr.invoice-filtered { display: none !important; }
+.purchase-entry-page #purchaseLineTable tr[data-invoice-source]:not(.invoice-resolved) { background: rgba(var(--bs-warning-rgb), .07); }
+.purchase-entry-page .invoice-source-name { overflow-wrap: anywhere; }
+.purchase-entry-page .invoice-ready:not(.is-expanded):not(.invoice-editing) .purchase-unit-fields { display: none !important; }
+.purchase-entry-page .line-options-toggle { font-size: .75rem; padding: 0; margin-top: .2rem; text-align: left; }
+.purchase-entry-page .invoice-match-status { white-space: normal; text-align: left; line-height: 1.5; }
+.purchase-entry-page .invoice-resolved:not(.invoice-editing) .invoice-line-resolution { margin-top: .25rem !important; }
+.purchase-entry-page .invoice-resolved:not(.invoice-editing) .invoice-match-status { background: transparent !important; color: var(--bs-success) !important; padding-left: 0; }
+.purchase-entry-page #invoiceReview { border-color: var(--bs-border-color); background: var(--bs-body-bg); color: var(--bs-body-color); }
+.purchase-entry-page #invoiceSupplierCandidates .btn { white-space: normal; overflow-wrap: anywhere; }
+.purchase-entry-page #invoiceNewProductModal summary { cursor: pointer; font-weight: 600; }
+@media (max-width: 767.98px) {
+    .purchase-entry-page .purchase-item-toolbar { position: static; }
+    .purchase-entry-page #invoiceReview .btn { flex: 1; }
+    .purchase-entry-page #invoiceReview > div:first-child > div { flex-wrap: wrap; width: 100%; }
+    .purchase-entry-page .invoice-line-resolution .btn { min-height: 36px; }
+    .purchase-entry-page #invoiceNewProductModal .modal-dialog { margin: .5rem; }
+    .purchase-entry-page #invoiceNewProductModal .form-control,
+    .purchase-entry-page #invoiceNewProductModal .form-select { font-size: 16px; }
+}

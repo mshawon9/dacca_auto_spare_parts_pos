@@ -47,6 +47,11 @@ public class PurchaseOrderEntity extends BaseEntity {
     @Size(max = 150)
     @Column(name = "invoice_supplier_name", length = 150)
     private String invoiceSupplierName;
+
+    @ElementCollection
+    @CollectionTable(name = "purchase_order_supplier_names", joinColumns = @JoinColumn(name = "purchase_order_id"))
+    @Column(name = "supplier_name", length = 150)
+    private java.util.List<String> invoiceSupplierNames = new java.util.ArrayList<>();
     @Size(max = 100)
     @Column(name = "invoice_supplier_contact_person", length = 100)
     private String invoiceSupplierContactPerson;

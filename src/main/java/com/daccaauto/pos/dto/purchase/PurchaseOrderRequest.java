@@ -21,6 +21,11 @@ public class PurchaseOrderRequest {
     @NotNull
     private Long supplierId;
 
+    @Valid
+    private com.daccaauto.pos.dto.supplier.SupplierCreateRequest newSupplier;
+
+    private boolean newSupplierConfirmed;
+
     @NotNull
     private Long storeId;
 
@@ -33,6 +38,9 @@ public class PurchaseOrderRequest {
 
     @Size(max = 150)
     private String invoiceSupplierName;
+
+    @Size(max = 8)
+    private List<@Size(max = 150) String> invoiceSupplierNames = new ArrayList<>();
     @Size(max = 100)
     private String invoiceSupplierContactPerson;
     @Size(max = 30)
@@ -61,6 +69,12 @@ public class PurchaseOrderRequest {
 
         @Size(max = 200)
         private String invoiceItemName;
+
+        @Size(max = 100)
+        private String invoiceSupplierCode;
+
+        @Size(max = 100)
+        private String invoicePartNumber;
 
         private BigDecimal quantity;
 

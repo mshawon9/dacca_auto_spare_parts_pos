@@ -132,3 +132,90 @@ mvn '-Dtest=PurchaseInvoiceAiServiceTest,PurchaseInvoicePhoneServiceTest,Purchas
 
 These tests use local HTTP fixtures and do not contact a paid provider. Real
 provider extraction requires a configured API key and a readable test invoice.
+
+## Purchase Review Workflow
+
+The purchase page has two steps: supplier/invoice identification and item review.
+Invoice extraction fills the existing form; it never posts stock by itself.
+The upload panel folds after extraction. Ready rows stay compact and their unit
+controls can be opened with Details. Use Show unresolved only to find missing
+products, quantities, prices, VAT, or carton/set conversions.
+
+Purchase errors appear in a floating notification with a Go to field action;
+item validation also highlights and expands the affected row. Mouse-wheel
+scrolling blurs focused numeric inputs so it scrolls without stepping values.
+Missing extracted VAT uses `app.purchase.default-tax-percent` (5% by default);
+an explicit zero rate is preserved. An unknown unit with pieces-per-unit 1, or
+a printed unit of `1`, uses PC. CTN/SET without a known pack size still needs
+confirmation; pack sizes are never inferred from purchase quantity.
+
+Supplier recognition checks normalized TRN first, then confirmed company-name
+aliases and normalized company names. Partial names and matching contact details
+produce ranked suggestions, not a silent selection. Conflicting TRNs and inactive
+suppliers need explicit resolution. New supplier details are staged in the form;
+the supplier is created in the purchase-save transaction. Similar but distinct
+companies can be prepared as new only after explicit confirmation. Duplicate
+supplier/invoice numbers are flagged before saving and checked again server-side.
+
+Confirmed product selections teach supplier-specific aliases only when the PO is
+saved. Multiple invoice descriptions and codes are retained in
+`supplier_product_aliases`; the previous single description/code remain supported
+for older records. Matching preserves sizes and punctuation, ignores whitespace
+and case, and checks supplier mappings, barcode, SKU, primary and alternative
+part numbers. Conflicting identifiers and name-only suggestions require a choice.
+Changing supplier rechecks automatic matches while keeping explicitly selected
+products. The original invoice name/code are saved on each purchase line,
+independent of the catalog name and the existing supplier code.
+
+Invoices can provide up to eight printed seller names (legal and trading names).
+For example, KAPICO and Auto World on one header are remembered against the
+supplier account chosen when saving the PO. A TRN-to-account preference takes
+priority on later imports; duplicate accounts are not merged. Different nonempty
+TRNs still block an incorrect selection. Without a TRN, confirmed name aliases
+are used; ambiguous aliases require confirmation.
+
+Item codes and printed references are separate from descriptions. `Item Code`
+is extracted as the supplier code and `Ref No` as the invoice part/reference.
+Both are retained even if the user assigns an entirely different catalog name
+or internal part number. A shared description such as STABILIZER LINK cannot
+automatically match a new, different item code. A description-only invoice with
+multiple previously mapped products requires a choice. Handwritten return marks
+are warnings, not automatic deductions from printed quantities.
+
+New Product shows the invoice description separately from the editable catalog
+name. Category and brand can use existing entries, approved suggestions, or
+Generic defaults. A short internal part number is previewed and can be regenerated
+or replaced. Alternative part numbers accept commas or one number per line (255
+characters total); SKU and position are in optional details. Creating a product
+explicitly adds it to the catalog immediately, but it creates no stock until the
+purchase is saved.
+
+### Schema And Deployment
+
+With the existing Hibernate schema-update setting, restarting adds
+`supplier_invoice_aliases`, `supplier_invoice_identities`, `purchase_order_supplier_names`,
+`supplier_product_aliases`, and nullable `invoice_item_name`, `invoice_supplier_code`
+and `invoice_part_number` columns on `purchase_order_lines`.
+Back up and review production schema changes before deployment. Existing stock,
+purchase totals, product names and supplier codes are not migrated or renumbered.
+Aliases accumulate as purchases are confirmed; older descriptions that were
+never stored cannot be reconstructed.
+
+### Additional Tests
+
+```powershell
+mvn '-Dtest=InvoiceSupplierServiceTest,InvoiceMatchingQueryTest,PurchaseWorkflowTemplateTest,PurchaseOrderUnitsTest,PurchaseInvoiceMatchServiceTest,PurchaseInvoiceAiServiceTest,GeneratedPurchasePartNumberTest' test
+```
+
+An optional browser regression uses isolated fixtures and no live database or AI:
+
+```powershell
+npm install --prefix "$env:TEMP/pos-invoice-workflow-test" playwright-core@1.51.1 jsdom@26.1.0 --no-save --ignore-scripts --no-audit --no-fund
+$env:POS_TEST_NODE_MODULES = "$env:TEMP/pos-invoice-workflow-test/node_modules"
+$env:POS_TEST_BROWSER = "$env:ProgramFiles/Google/Chrome/Application/chrome.exe"
+node --test src/test/js/purchase-workflow.test.cjs
+```
+
+It exercises the real purchase scripts at desktop and phone widths, including
+suggestions, manual overrides, alternatives, filtering, supplier changes and
+deferred supplier creation. Screenshots are written in the temporary test folder.

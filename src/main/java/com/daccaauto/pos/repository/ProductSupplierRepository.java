@@ -33,9 +33,21 @@ public interface ProductSupplierRepository extends JpaRepository<ProductSupplier
         join mapping.product p join fetch p.brand b
         where mapping.supplier.id = :supplierId and mapping.active = true and p.active = true
         and (function('regexp_replace', lower(mapping.supplierProductCode), '[[:space:]]+', '') = :code
-          or function('regexp_replace', lower(mapping.invoiceItemName), '[[:space:]]+', '') = :code)
+          or exists (select alias.id from SupplierProductAliasEntity alias
+              where alias.supplier.id = :supplierId and alias.product.id = p.id and alias.aliasKind in ('CODE', 'REF') and alias.aliasKey = :code))
         order by p.id
         """)
     List<com.daccaauto.pos.entity.ProductEntity> matchInvoiceSupplierCode(Long supplierId, String code,
+        org.springframework.data.domain.Pageable pageable);
+
+    @org.springframework.data.jpa.repository.Query("""
+        select p from ProductSupplierEntity mapping join mapping.product p join fetch p.brand
+        where mapping.supplier.id = :supplierId and mapping.active = true and p.active = true
+        and (function('regexp_replace', lower(mapping.invoiceItemName), '[[:space:]]+', '') = :code
+          or exists (select alias.id from SupplierProductAliasEntity alias
+              where alias.supplier.id = :supplierId and alias.product.id = p.id and alias.aliasKind = 'NAME' and alias.aliasKey = :code))
+        order by p.id
+        """)
+    List<com.daccaauto.pos.entity.ProductEntity> matchInvoiceSupplierName(Long supplierId, String code,
         org.springframework.data.domain.Pageable pageable);
 }

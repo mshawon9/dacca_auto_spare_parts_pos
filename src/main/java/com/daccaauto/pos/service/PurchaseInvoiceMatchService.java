@@ -22,9 +22,12 @@ public class PurchaseInvoiceMatchService {
     public record Query(@Size(max = 200) String name, @Size(max = 100) String partNumber,
                         @Size(max = 100) String sku, @Size(max = 100) String brand,
                         @jakarta.validation.constraints.Positive Long supplierId,
-                        @Size(max = 100) String supplierProductCode) {
+                        @Size(max = 100) String supplierProductCode, @Size(max = 64) String barcode) {
         public Query(String name, String partNumber, String sku, String brand) {
-            this(name, partNumber, sku, brand, null, null);
+            this(name, partNumber, sku, brand, null, null, null);
+        }
+        public Query(String name, String partNumber, String sku, String brand, Long supplierId, String supplierProductCode) {
+            this(name, partNumber, sku, brand, supplierId, supplierProductCode, null);
         }
     }
     public record Candidate(Long id, String text, String reason) { }
@@ -35,11 +38,16 @@ public class PurchaseInvoiceMatchService {
         var exact = new LinkedHashMap<Long, Candidate>();
         String part = normalizePart(query.partNumber());
         String brand = query.brand() == null || query.brand().isBlank() ? null : query.brand().strip().toLowerCase(Locale.ROOT);
+        if (query.barcode() != null && !query.barcode().isBlank()) {
+            add(exact, products.matchInvoiceBarcode(query.barcode().strip().toLowerCase(Locale.ROOT), brand, page), query.brand(), "Barcode");
+        }
         if (query.supplierId() != null && query.supplierProductCode() != null && !query.supplierProductCode().isBlank()) {
             add(exact, supplierProducts.matchInvoiceSupplierCode(query.supplierId(),
                 normalizeSupplierCode(query.supplierProductCode()), page), null, "Supplier code");
         }
         if (!part.isEmpty()) {
+            if (query.supplierId() != null) add(exact, supplierProducts.matchInvoiceSupplierCode(query.supplierId(),
+                normalizeSupplierCode(query.partNumber()), page), null, "Supplier reference");
             add(exact, products.matchInvoicePart(part, brand, page), query.brand(), "Part number");
             add(exact, products.matchInvoiceSku(query.partNumber().strip().toLowerCase(Locale.ROOT), brand, page),
                 query.brand(), "Invoice part number matches SKU");
@@ -53,13 +61,17 @@ public class PurchaseInvoiceMatchService {
         if (query.sku() != null && !query.sku().isBlank()) {
             add(exact, products.matchInvoiceSku(query.sku().strip().toLowerCase(Locale.ROOT), brand, page), query.brand(), "SKU");
         }
-        if (query.name() != null && !query.name().isBlank()) {
+        boolean hasIdentifiers = !part.isEmpty() || !supplierCode.isEmpty()
+            || query.sku() != null && !query.sku().isBlank() || query.barcode() != null && !query.barcode().isBlank();
+        if (!hasIdentifiers && query.name() != null && !query.name().isBlank()) {
             String invoiceName = query.name().strip().toLowerCase(Locale.ROOT);
             add(exact, products.matchInvoicePart(normalizePart(invoiceName), brand, page),
                 query.brand(), "Invoice name matches part number");
             if (query.supplierId() != null) {
                 add(exact, supplierProducts.matchInvoiceSupplierCode(query.supplierId(),
                     normalizeSupplierCode(query.name()), page), null, "Supplier code from invoice name");
+                add(exact, supplierProducts.matchInvoiceSupplierName(query.supplierId(),
+                    normalizeSupplierCode(query.name()), page), null, "Remembered invoice description");
             }
         }
         if (!exact.isEmpty()) {
@@ -68,6 +80,10 @@ public class PurchaseInvoiceMatchService {
             return new Match(clearMatch ? "MATCHED" : "CHOOSE_PRODUCT", List.copyOf(exact.values()));
         }
         var names = new LinkedHashMap<Long, Candidate>();
+        if (query.supplierId() != null && query.name() != null && !query.name().isBlank()) {
+            add(names, supplierProducts.matchInvoiceSupplierName(query.supplierId(), normalizeSupplierCode(query.name()), page),
+                null, "Remembered description - confirm different item identifiers");
+        }
         if (!supplierCode.isEmpty()) {
             add(names, products.matchInvoiceName(supplierCode.replaceAll("\\s+", " "), brand, page),
                 query.brand(), "Supplier code matches product name - confirm product");
@@ -79,6 +95,9 @@ public class PurchaseInvoiceMatchService {
                 String pattern = descriptionPattern(name);
                 if (pattern != null) {
                     add(names, products.matchInvoiceDescription(pattern, brand, page), query.brand(), "Similar description - confirm product");
+                }
+                if (names.isEmpty()) {
+                    add(names, products.matchInvoiceContainedName(name, brand, page), query.brand(), "Catalog name in invoice description - confirm specifications");
                 }
             }
         }

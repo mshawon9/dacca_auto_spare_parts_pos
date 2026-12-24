@@ -26,13 +26,13 @@ class PurchaseInvoiceAiServiceTest {
     private final PurchaseInvoiceAiService service = new PurchaseInvoiceAiService("demo", "", "gemini-3.1-flash-lite");
     private static final String LINE = """
             {"name":"Filter","partNumber":null,"sku":null,"brand":null,"category":null,
-             "supplierProductCode":null,"quantity":2,"unitPrice":12.34,"taxPercent":5,"purchaseUnit":"PC","piecesPerUnit":1}
+             "supplierProductCode":null,"quantity":2,"unitPrice":12.34,"taxPercent":5,"purchaseUnit":"PC","piecesPerUnit":1,"barcode":null}
             """;
     private static String invoice(String lines) {
         return """
                 {"supplierName":"Supplier","invoiceId":"INV-1","purchaseDate":"2026-10-24",
                  "supplierContactPerson":null,"supplierPhone":null,"supplierEmail":null,
-                 "supplierAddress":null,"supplierTrnNumber":null,
+                 "supplierAddress":null,"supplierTrnNumber":null,"supplierNames":[],
                  "currency":"AED","total":25.914,"lines":[%s],"warnings":[]}
                 """.formatted(lines);
     }
@@ -67,6 +67,8 @@ class PurchaseInvoiceAiServiceTest {
     }
 
     @Test void extractsPackageUnitsWithoutInventingMissingPackSizes() {
+        var numericUnit = service.parseResponse(envelope(invoice(LINE.replace("\"purchaseUnit\":\"PC\"", "\"purchaseUnit\":\"1\"")), "STOP"));
+        assertEquals("PC", numericUnit.lines().getFirst().purchaseUnit());
         String carton = invoice(LINE.replace("\"purchaseUnit\":\"PC\"", "\"purchaseUnit\":\"CTN\"")
             .replace("\"piecesPerUnit\":1", "\"piecesPerUnit\":12"));
         var line = service.parseResponse(envelope(carton, "STOP")).lines().getFirst();
@@ -75,6 +77,23 @@ class PurchaseInvoiceAiServiceTest {
         var unknown = service.parseResponse(envelope(carton.replace("\"piecesPerUnit\":12", "\"piecesPerUnit\":null"), "STOP"));
         assertNull(unknown.lines().getFirst().piecesPerUnit());
         assertTrue(unknown.warnings().stream().anyMatch(w -> w.contains("piecesPerUnit")));
+    }
+
+    @Test void preservesMultipleSellerNamesAndDistinctReferencesOnRepeatedDescriptions() {
+        String[] codes = {"555SL3640", "555SL3690L", "555SL3690R"};
+        String[] refs = {"CLT29", "CLT14", "CLT15"};
+        var lines = new java.util.ArrayList<String>();
+        for (int i = 0; i < 3; i++) lines.add(LINE.replace("Filter", "STABILIZER LINK")
+            .replace("\"partNumber\":null", "\"partNumber\":\"" + refs[i] + "\"")
+            .replace("\"supplierProductCode\":null", "\"supplierProductCode\":\"" + codes[i] + "\""));
+        String json = invoice(String.join(",", lines)).replace("\"supplierNames\":[]",
+            "\"supplierNames\":[\"KAPICO Investment Co LLC\",\"Auto World Spare Parts Est.\"]");
+        var result = service.parseResponse(envelope(json, "STOP"));
+        assertEquals(2, result.supplierNames().size()); assertEquals(3, result.lines().size());
+        for (int i = 0; i < 3; i++) {
+            assertEquals(codes[i], result.lines().get(i).supplierProductCode()); assertEquals(refs[i], result.lines().get(i).partNumber());
+        }
+        status(HttpStatus.BAD_GATEWAY, () -> service.parseResponse(envelope(json.replace("\"KAPICO Investment Co LLC\"", "123"), "STOP")));
     }
 
     @Test void demoIsExplicitAndNeverUsedForExtraction() {

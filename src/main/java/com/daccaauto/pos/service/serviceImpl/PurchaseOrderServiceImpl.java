@@ -38,13 +38,15 @@ public class PurchaseOrderServiceImpl implements PurchaseOrderService {
     private final StockAdjustmentRepository stockAdjustmentRepository;
     private final ProductSupplierRepository productSupplierRepository;
     private final OrderTodoService orderTodoService;
+    private final com.daccaauto.pos.service.InvoiceSupplierService invoiceSuppliers;
+    private final SupplierProductAliasRepository supplierProductAliases;
 
     @Value("${app.purchase.default-tax-percent:5.00}")
     private BigDecimal defaultTaxPercent;
 
     @Override
     public PurchaseOrderResponse create(PurchaseOrderRequest request) {
-        SupplierEntity supplier = validateSupplier(request.getSupplierId());
+        SupplierEntity supplier = invoiceSuppliers.resolve(request);
         StoreEntity store = validateStore(request.getStoreId());
         String invoiceId = validateInvoice(request.getInvoiceId());
         validatePurchaseDate(request.getPurchaseDate());
@@ -71,7 +73,7 @@ public class PurchaseOrderServiceImpl implements PurchaseOrderService {
             throw new DuplicateResourceException("This PO has returned items. Edit is blocked to keep return history accurate.");
         }
 
-        SupplierEntity supplier = validateSupplier(request.getSupplierId());
+        SupplierEntity supplier = invoiceSuppliers.resolve(request);
         StoreEntity store = validateStore(request.getStoreId());
         String invoiceId = validateInvoice(request.getInvoiceId());
         validatePurchaseDate(request.getPurchaseDate());
@@ -119,6 +121,7 @@ public class PurchaseOrderServiceImpl implements PurchaseOrderService {
         form.setPurchaseDate(order.getPurchaseDate());
         form.setInvoiceId(order.getInvoiceId());
         form.setInvoiceSupplierName(order.getInvoiceSupplierName());
+        form.setInvoiceSupplierNames(new java.util.ArrayList<>(order.getInvoiceSupplierNames()));
         form.setInvoiceSupplierContactPerson(order.getInvoiceSupplierContactPerson());
         form.setInvoiceSupplierPhone(order.getInvoiceSupplierPhone());
         form.setInvoiceSupplierEmail(order.getInvoiceSupplierEmail());
@@ -131,6 +134,9 @@ public class PurchaseOrderServiceImpl implements PurchaseOrderService {
             requestLine.setProductId(line.getProduct().getId());
             requestLine.setProductText(buildProductDisplayName(line.getProduct()));
             requestLine.setSupplierProductCode(line.getSupplierProductCode());
+            requestLine.setInvoiceItemName(line.getInvoiceItemName());
+            requestLine.setInvoiceSupplierCode(line.getInvoiceSupplierCode());
+            requestLine.setInvoicePartNumber(line.getInvoicePartNumber());
             requestLine.setQuantity(line.getQuantity());
             requestLine.setPurchaseUnit(line.getPurchaseUnit());
             requestLine.setPiecesPerUnit(line.getPiecesPerUnit());
@@ -174,6 +180,8 @@ public class PurchaseOrderServiceImpl implements PurchaseOrderService {
     private void copyInvoiceSupplier(PurchaseOrderRequest request, PurchaseOrderEntity order) {
         // Preserve the invoice's seller information independently of the supplier master.
         order.setInvoiceSupplierName(trimToNull(request.getInvoiceSupplierName()));
+        order.getInvoiceSupplierNames().clear();
+        if (request.getInvoiceSupplierNames() != null) order.getInvoiceSupplierNames().addAll(request.getInvoiceSupplierNames());
         order.setInvoiceSupplierContactPerson(trimToNull(request.getInvoiceSupplierContactPerson()));
         order.setInvoiceSupplierPhone(trimToNull(request.getInvoiceSupplierPhone()));
         order.setInvoiceSupplierEmail(trimToNull(request.getInvoiceSupplierEmail()));
@@ -208,6 +216,9 @@ public class PurchaseOrderServiceImpl implements PurchaseOrderService {
             orderLine.setPurchaseOrder(order);
             orderLine.setProduct(product);
             orderLine.setSupplierProductCode(line.supplierProductCode());
+            orderLine.setInvoiceItemName(line.invoiceItemName());
+            orderLine.setInvoiceSupplierCode(line.invoiceSupplierCode());
+            orderLine.setInvoicePartNumber(line.invoicePartNumber());
             orderLine.setQuantity(line.quantity());
             orderLine.setPurchaseUnit(line.purchaseUnit());
             orderLine.setPiecesPerUnit(line.piecesPerUnit());
@@ -220,6 +231,8 @@ public class PurchaseOrderServiceImpl implements PurchaseOrderService {
 
             BigDecimal pieceCost = PurchaseUnits.pieceCost(line.unitPrice(), line.piecesPerUnit());
             upsertSupplierProduct(supplier, product, line.supplierProductCode(), line.invoiceItemName(), pieceCost);
+            rememberProductAlias(supplier, product, "CODE", line.invoiceSupplierCode());
+            rememberProductAlias(supplier, product, "REF", line.invoicePartNumber());
             increaseStock(store, product, PurchaseUnits.stockQuantity(line.quantity(), line.piecesPerUnit()),
                 pieceCost, "Purchase invoice " + invoiceId);
         }
@@ -252,13 +265,15 @@ public class PurchaseOrderServiceImpl implements PurchaseOrderService {
             if (unitPrice.compareTo(BigDecimal.ZERO) <= 0) {
                 throw new DuplicateResourceException("Unit price must be greater than zero");
             }
-            if (taxPercent.compareTo(BigDecimal.ZERO) < 0) {
-                throw new DuplicateResourceException("Tax cannot be negative");
+            if (taxPercent.compareTo(BigDecimal.ZERO) < 0 || taxPercent.compareTo(BigDecimal.valueOf(100)) > 0) {
+                throw new DuplicateResourceException("Tax must be between 0 and 100 percent");
             }
             lines.add(new ValidatedLine(
                 line.getProductId(),
                 trimToNull(line.getSupplierProductCode()),
                 trimToNull(line.getInvoiceItemName()),
+                trimToNull(line.getInvoiceSupplierCode()),
+                trimToNull(line.getInvoicePartNumber()),
                 quantity,
                 unitPrice,
                 taxPercent,
@@ -276,6 +291,8 @@ public class PurchaseOrderServiceImpl implements PurchaseOrderService {
                                        BigDecimal unitPrice) {
         productSupplierRepository.findByProductIdAndSupplierId(product.getId(), supplier.getId())
             .ifPresentOrElse(existing -> {
+                rememberProductAlias(supplier, product, "NAME", existing.getInvoiceItemName());
+                rememberProductAlias(supplier, product, "CODE", existing.getSupplierProductCode());
                 if (trimToNull(existing.getSupplierProductCode()) == null && supplierProductCode != null) {
                     existing.setSupplierProductCode(supplierProductCode);
                 }
@@ -297,6 +314,18 @@ public class PurchaseOrderServiceImpl implements PurchaseOrderService {
                 mapping.setActive(true);
                 productSupplierRepository.save(mapping);
             });
+        rememberProductAlias(supplier, product, "NAME", invoiceItemName);
+        rememberProductAlias(supplier, product, "CODE", supplierProductCode);
+    }
+
+    private void rememberProductAlias(SupplierEntity supplier, ProductEntity product, String kind, String value) {
+        if (value == null || value.isBlank()) return;
+        String key = value.toLowerCase(java.util.Locale.ROOT).replaceAll("[\\s\\p{Z}]+", "");
+        if (!supplierProductAliases.existsBySupplierIdAndProductIdAndAliasKindAndAliasKey(supplier.getId(), product.getId(), kind, key)) {
+            var alias = new SupplierProductAliasEntity();
+            alias.setSupplier(supplier); alias.setProduct(product); alias.setAliasKind(kind); alias.setAliasKey(key); alias.setInvoiceValue(value);
+            supplierProductAliases.save(alias);
+        }
     }
 
     private void increaseStock(StoreEntity store,
@@ -518,6 +547,8 @@ public class PurchaseOrderServiceImpl implements PurchaseOrderService {
         Long productId,
         String supplierProductCode,
         String invoiceItemName,
+        String invoiceSupplierCode,
+        String invoicePartNumber,
         BigDecimal quantity,
         BigDecimal unitPrice,
         BigDecimal taxPercent,

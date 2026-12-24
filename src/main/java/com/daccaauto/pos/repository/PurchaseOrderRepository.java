@@ -11,6 +11,8 @@ import java.util.Optional;
 
 public interface PurchaseOrderRepository extends JpaRepository<PurchaseOrderEntity, Long> {
 
+    long countBySupplierId(Long supplierId);
+
     boolean existsBySupplierIdAndInvoiceIdIgnoreCase(Long supplierId, String invoiceId);
 
     boolean existsBySupplierIdAndInvoiceIdIgnoreCaseAndIdNot(Long supplierId, String invoiceId, Long id);

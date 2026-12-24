@@ -29,6 +29,23 @@ public class PurchaseInvoiceController {
     private final PurchaseInvoiceProductService products;
     private final ProductCategoryService categories;
     private final BrandService brands;
+    private final InvoiceSupplierService suppliers;
+    private final com.daccaauto.pos.repository.PurchaseOrderRepository orders;
+
+    @GetMapping("/duplicate")
+    public Map<String, Boolean> duplicate(@RequestParam Long supplierId, @RequestParam String invoiceId,
+                                          @RequestParam(required = false) Long purchaseId) {
+        String number = invoiceId.trim();
+        if (number.length() > 80) throw new ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST, "Invoice number is too long.");
+        return Map.of("duplicate", supplierId > 0 && !number.isEmpty() && (purchaseId == null
+            ? orders.existsBySupplierIdAndInvoiceIdIgnoreCase(supplierId, number)
+            : orders.existsBySupplierIdAndInvoiceIdIgnoreCaseAndIdNot(supplierId, number, purchaseId)));
+    }
+
+    @PostMapping("/supplier-match")
+    public InvoiceSupplierService.Match supplierMatch(@Valid @RequestBody InvoiceSupplierService.Identity identity) {
+        return suppliers.match(identity);
+    }
 
     @PostMapping("/extract")
     public InvoiceExtraction extract(@RequestParam("file") MultipartFile file) { return ai.extract(file); }
@@ -60,7 +77,15 @@ public class PurchaseInvoiceController {
 
     public record QuickProduct(@jakarta.validation.constraints.NotBlank @Size(max = 200) String name,
                                @Size(max = 100) String partNumber, @Size(max = 100) String sku,
-                               Long categoryId, Long brandId, ProductPosition position) { }
+                               Long categoryId, Long brandId, ProductPosition position,
+                               @Size(max = 255) @jakarta.validation.constraints.Pattern(regexp = "^[A-Za-z0-9._/\\- ,]*$") String alternativePartNumber) { }
+
+    public record PartRequest(@jakarta.validation.constraints.NotBlank @Size(max = 200) String name, Long categoryId, Long brandId, boolean regenerate) { }
+
+    @PostMapping("/part-number")
+    public Map<String, String> suggestPartNumber(@Valid @RequestBody PartRequest input) {
+        return Map.of("partNumber", products.suggestPartNumber(input.name(), input.categoryId(), input.brandId(), input.regenerate()));
+    }
 
     @PostMapping("/products")
     public PurchaseOrderController.ProductOption product(@Valid @RequestBody QuickProduct input) {
@@ -71,6 +96,7 @@ public class PurchaseInvoiceController {
         request.setCategoryId(input.categoryId());
         request.setBrandId(input.brandId());
         request.setPosition(input.position());
+        request.setAlternativePartNumber(input.alternativePartNumber());
         var product = products.create(request);
         return new PurchaseOrderController.ProductOption(product.id(), product.name() + " | Category: " + product.categoryName()
             + " | Brand: " + product.brandName() + " | Part: " + product.partNumber());
