@@ -2,7 +2,6 @@ package com.daccaauto.pos.service.serviceImpl;
 
 import com.daccaauto.pos.entity.ProductCategoryEntity;
 import com.daccaauto.pos.entity.ProductEntity;
-import com.daccaauto.pos.entity.PurchaseUnit;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -19,10 +18,10 @@ class SaleInvoiceCategoryTest {
         product.setCategory(category);
         product.setName("Ceramic");
 
-        assertEquals("BRAKE PAD | Ceramic", SaleInvoicePdfServiceImpl.buildProductDescription(product, PurchaseUnit.PC));
+        assertEquals("BRAKE PAD | Ceramic", SaleInvoicePdfServiceImpl.buildProductDescription(product));
 
         category.setHideInInvoice(true);
-        assertEquals("Ceramic", SaleInvoicePdfServiceImpl.buildProductDescription(product, PurchaseUnit.PC));
+        assertEquals("Ceramic", SaleInvoicePdfServiceImpl.buildProductDescription(product));
     }
 
     @Test
@@ -35,6 +34,6 @@ class SaleInvoiceCategoryTest {
         product.setCategory(category);
         product.setName("OIL FILTER");
 
-        assertEquals("OIL FILTER", SaleInvoicePdfServiceImpl.buildProductDescription(product, PurchaseUnit.PC));
+        assertEquals("OIL FILTER", SaleInvoicePdfServiceImpl.buildProductDescription(product));
     }
 }

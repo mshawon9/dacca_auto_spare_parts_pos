@@ -20,14 +20,13 @@
     <parameter name="P_INVOICE_TOTAL" class="java.math.BigDecimal"/>
     <parameter name="P_PAID_AMOUNT" class="java.math.BigDecimal"/>
     <parameter name="P_BALANCE_DUE" class="java.math.BigDecimal"/>
-    <parameter name="P_DUE_DATE" class="java.lang.String"/>
     <parameter name="P_TOTAL_IN_WORDS" class="java.lang.String"/>
     <parameter name="P_LPO" class="java.lang.String"/>
 
     <field name="sno" class="java.lang.Integer"/>
     <field name="productName" class="java.lang.String"/>
-    <field name="partNumber" class="java.lang.String"/>
     <field name="quantity" class="java.math.BigDecimal"/>
+    <field name="saleUnit" class="java.lang.String"/>
     <field name="unitPrice" class="java.math.BigDecimal"/>
     <field name="subTotal" class="java.math.BigDecimal"/>
     <field name="vatPercent" class="java.math.BigDecimal"/>
@@ -90,8 +89,6 @@
             <textField isBlankWhenNull="true"><reportElement x="445" y="153" width="110" height="18"/><textElement><font size="9"/></textElement><textFieldExpression><![CDATA[$P{P_INVOICE_NO}]]></textFieldExpression></textField>
             <staticText><reportElement x="355" y="173" width="90" height="18"/><textElement><font size="9" isBold="true"/></textElement><text><![CDATA[Payment Method]]></text></staticText>
             <textField isBlankWhenNull="true"><reportElement x="445" y="173" width="110" height="18"/><textElement><font size="9"/></textElement><textFieldExpression><![CDATA[$P{P_INVOICE_PAYMENT}]]></textFieldExpression></textField>
-            <staticText><reportElement x="355" y="193" width="90" height="18"/><textElement><font size="9" isBold="true"/></textElement><text><![CDATA[Due Date]]></text></staticText>
-            <textField isBlankWhenNull="true"><reportElement x="445" y="193" width="110" height="18"/><textElement><font size="9"/></textElement><textFieldExpression><![CDATA[$P{P_DUE_DATE}]]></textFieldExpression></textField>
             <textField isStretchWithOverflow="true" isBlankWhenNull="true">
                 <reportElement positionType="Float" x="0" y="229" width="555" height="15" isRemoveLineWhenBlank="true"/>
                 <textElement><font size="8"/></textElement>
@@ -103,28 +100,26 @@
     <columnHeader>
         <band height="36">
             <staticText><reportElement mode="Opaque" backcolor="#E8EDF2" x="0" y="0" width="30" height="36"/><box><pen lineWidth="0.7"/></box><textElement textAlignment="Center" verticalAlignment="Middle"><font isBold="true" size="8"/></textElement><text><![CDATA[No.]]></text></staticText>
-            <staticText><reportElement mode="Opaque" backcolor="#E8EDF2" x="30" y="0" width="180" height="36"/><box><pen lineWidth="0.7"/></box><textElement textAlignment="Center" verticalAlignment="Middle"><font isBold="true" size="8"/></textElement><text><![CDATA[Product Description]]></text></staticText>
-            <staticText><reportElement mode="Opaque" backcolor="#E8EDF2" x="210" y="0" width="80" height="36"/><box><pen lineWidth="0.7"/></box><textElement textAlignment="Center" verticalAlignment="Middle"><font isBold="true" size="8"/></textElement><text><![CDATA[Part Number]]></text></staticText>
-            <staticText><reportElement mode="Opaque" backcolor="#E8EDF2" x="290" y="0" width="48" height="36"/><box><pen lineWidth="0.7"/></box><textElement textAlignment="Center" verticalAlignment="Middle"><font isBold="true" size="8"/></textElement><text><![CDATA[Qty]]></text></staticText>
-            <staticText><reportElement mode="Opaque" backcolor="#E8EDF2" x="338" y="0" width="48" height="36"/><box><pen lineWidth="0.7"/></box><textElement textAlignment="Center" verticalAlignment="Middle"><font isBold="true" size="8"/></textElement><text><![CDATA[Unit Price]]></text></staticText>
-            <staticText><reportElement mode="Opaque" backcolor="#E8EDF2" x="386" y="0" width="55" height="36"/><box><pen lineWidth="0.7"/></box><textElement textAlignment="Center" verticalAlignment="Middle"><font isBold="true" size="8"/></textElement><text><![CDATA[Net Amount]]></text></staticText>
-            <staticText><reportElement mode="Opaque" backcolor="#E8EDF2" x="441" y="0" width="25" height="36"/><box><pen lineWidth="0.7"/></box><textElement textAlignment="Center" verticalAlignment="Middle"><font isBold="true" size="8"/></textElement><text><![CDATA[VAT %]]></text></staticText>
-            <staticText><reportElement mode="Opaque" backcolor="#E8EDF2" x="466" y="0" width="34" height="36"/><box><pen lineWidth="0.7"/></box><textElement textAlignment="Center" verticalAlignment="Middle"><font isBold="true" size="8"/></textElement><text><![CDATA[VAT]]></text></staticText>
-            <staticText><reportElement mode="Opaque" backcolor="#E8EDF2" x="500" y="0" width="55" height="36"/><box><pen lineWidth="0.7"/></box><textElement textAlignment="Center" verticalAlignment="Middle"><font isBold="true" size="8"/></textElement><text><![CDATA[Line Total]]></text></staticText>
+            <staticText><reportElement mode="Opaque" backcolor="#E8EDF2" x="30" y="0" width="210" height="36"/><box><pen lineWidth="0.7"/></box><textElement textAlignment="Center" verticalAlignment="Middle"><font isBold="true" size="8"/></textElement><text><![CDATA[Product Description]]></text></staticText>
+            <staticText><reportElement mode="Opaque" backcolor="#E8EDF2" x="240" y="0" width="48" height="36"/><box><pen lineWidth="0.7"/></box><textElement textAlignment="Center" verticalAlignment="Middle"><font isBold="true" size="8"/></textElement><text><![CDATA[Qty]]></text></staticText>
+            <staticText><reportElement mode="Opaque" backcolor="#E8EDF2" x="288" y="0" width="55" height="36"/><box><pen lineWidth="0.7"/></box><textElement textAlignment="Center" verticalAlignment="Middle"><font isBold="true" size="8"/></textElement><text><![CDATA[Unit Price]]></text></staticText>
+            <staticText><reportElement mode="Opaque" backcolor="#E8EDF2" x="343" y="0" width="65" height="36"/><box><pen lineWidth="0.7"/></box><textElement textAlignment="Center" verticalAlignment="Middle"><font isBold="true" size="8"/></textElement><text><![CDATA[Net Amount]]></text></staticText>
+            <staticText><reportElement mode="Opaque" backcolor="#E8EDF2" x="408" y="0" width="25" height="36"/><box><pen lineWidth="0.7"/></box><textElement textAlignment="Center" verticalAlignment="Middle"><font isBold="true" size="8"/></textElement><text><![CDATA[VAT %]]></text></staticText>
+            <staticText><reportElement mode="Opaque" backcolor="#E8EDF2" x="433" y="0" width="42" height="36"/><box><pen lineWidth="0.7"/></box><textElement textAlignment="Center" verticalAlignment="Middle"><font isBold="true" size="8"/></textElement><text><![CDATA[VAT]]></text></staticText>
+            <staticText><reportElement mode="Opaque" backcolor="#E8EDF2" x="475" y="0" width="80" height="36"/><box><pen lineWidth="0.7"/></box><textElement textAlignment="Center" verticalAlignment="Middle"><font isBold="true" size="8"/></textElement><text><![CDATA[Line Total]]></text></staticText>
         </band>
     </columnHeader>
 
     <detail>
         <band height="33" splitType="Stretch">
             <textField isStretchWithOverflow="true"><reportElement stretchType="RelativeToTallestObject" x="0" y="0" width="30" height="33"/><box><pen lineWidth="1.0"/></box><textElement textAlignment="Center" verticalAlignment="Middle"><font size="8"/></textElement><textFieldExpression><![CDATA[$F{sno}]]></textFieldExpression></textField>
-            <textField isStretchWithOverflow="true"><reportElement stretchType="RelativeToTallestObject" x="30" y="0" width="180" height="33"/><box><pen lineWidth="1.0"/></box><textElement verticalAlignment="Middle"><font size="8"/><paragraph leftIndent="3"/></textElement><textFieldExpression><![CDATA[$F{productName}]]></textFieldExpression></textField>
-            <textField isStretchWithOverflow="true" isBlankWhenNull="true"><reportElement stretchType="RelativeToTallestObject" x="210" y="0" width="80" height="33"/><box><pen lineWidth="1.0"/></box><textElement textAlignment="Center" verticalAlignment="Middle"><font size="8"/></textElement><textFieldExpression><![CDATA[$F{partNumber}]]></textFieldExpression></textField>
-            <textField><reportElement stretchType="RelativeToTallestObject" x="290" y="0" width="48" height="33"/><box><pen lineWidth="1.0"/></box><textElement textAlignment="Right" verticalAlignment="Middle"><font size="8"/><paragraph rightIndent="3"/></textElement><textFieldExpression><![CDATA[$F{quantity}.stripTrailingZeros().toPlainString() + " PCS"]]></textFieldExpression></textField>
-            <textField pattern="#,##0.00"><reportElement stretchType="RelativeToTallestObject" x="338" y="0" width="48" height="33"/><box><pen lineWidth="1.0"/></box><textElement textAlignment="Right" verticalAlignment="Middle"><font size="8"/><paragraph rightIndent="3"/></textElement><textFieldExpression><![CDATA[$F{unitPrice}]]></textFieldExpression></textField>
-            <textField pattern="#,##0.00"><reportElement stretchType="RelativeToTallestObject" x="386" y="0" width="55" height="33"/><box><pen lineWidth="1.0"/></box><textElement textAlignment="Right" verticalAlignment="Middle"><font size="8"/><paragraph rightIndent="3"/></textElement><textFieldExpression><![CDATA[$F{subTotal}]]></textFieldExpression></textField>
-            <textField pattern="#,##0.##"><reportElement stretchType="RelativeToTallestObject" x="441" y="0" width="25" height="33"/><box><pen lineWidth="1.0"/></box><textElement textAlignment="Center" verticalAlignment="Middle"><font size="8"/></textElement><textFieldExpression><![CDATA[$F{vatPercent}]]></textFieldExpression></textField>
-            <textField pattern="#,##0.00"><reportElement stretchType="RelativeToTallestObject" x="466" y="0" width="34" height="33"/><box><pen lineWidth="1.0"/></box><textElement textAlignment="Right" verticalAlignment="Middle"><font size="8"/><paragraph rightIndent="3"/></textElement><textFieldExpression><![CDATA[$F{vatAmount}]]></textFieldExpression></textField>
-            <textField pattern="#,##0.00"><reportElement stretchType="RelativeToTallestObject" x="500" y="0" width="55" height="33"/><box><pen lineWidth="1.0"/></box><textElement textAlignment="Right" verticalAlignment="Middle"><font size="8"/><paragraph rightIndent="3"/></textElement><textFieldExpression><![CDATA[$F{lineTotal}]]></textFieldExpression></textField>
+            <textField isStretchWithOverflow="true"><reportElement stretchType="RelativeToTallestObject" x="30" y="0" width="210" height="33"/><box><pen lineWidth="1.0"/></box><textElement verticalAlignment="Middle"><font size="8"/><paragraph leftIndent="3"/></textElement><textFieldExpression><![CDATA[$F{productName}]]></textFieldExpression></textField>
+            <textField><reportElement stretchType="RelativeToTallestObject" x="240" y="0" width="48" height="33"/><box><pen lineWidth="1.0"/></box><textElement textAlignment="Right" verticalAlignment="Middle"><font size="8"/><paragraph rightIndent="3"/></textElement><textFieldExpression><![CDATA[$F{quantity}.stripTrailingZeros().toPlainString() + " " + $F{saleUnit}]]></textFieldExpression></textField>
+            <textField pattern="#,##0.00"><reportElement stretchType="RelativeToTallestObject" x="288" y="0" width="55" height="33"/><box><pen lineWidth="1.0"/></box><textElement textAlignment="Right" verticalAlignment="Middle"><font size="8"/><paragraph rightIndent="3"/></textElement><textFieldExpression><![CDATA[$F{unitPrice}]]></textFieldExpression></textField>
+            <textField pattern="#,##0.00"><reportElement stretchType="RelativeToTallestObject" x="343" y="0" width="65" height="33"/><box><pen lineWidth="1.0"/></box><textElement textAlignment="Right" verticalAlignment="Middle"><font size="8"/><paragraph rightIndent="3"/></textElement><textFieldExpression><![CDATA[$F{subTotal}]]></textFieldExpression></textField>
+            <textField pattern="#,##0.##"><reportElement stretchType="RelativeToTallestObject" x="408" y="0" width="25" height="33"/><box><pen lineWidth="1.0"/></box><textElement textAlignment="Center" verticalAlignment="Middle"><font size="8"/></textElement><textFieldExpression><![CDATA[$F{vatPercent}]]></textFieldExpression></textField>
+            <textField pattern="#,##0.00"><reportElement stretchType="RelativeToTallestObject" x="433" y="0" width="42" height="33"/><box><pen lineWidth="1.0"/></box><textElement textAlignment="Right" verticalAlignment="Middle"><font size="8"/><paragraph rightIndent="3"/></textElement><textFieldExpression><![CDATA[$F{vatAmount}]]></textFieldExpression></textField>
+            <textField pattern="#,##0.00"><reportElement stretchType="RelativeToTallestObject" x="475" y="0" width="80" height="33"/><box><pen lineWidth="1.0"/></box><textElement textAlignment="Right" verticalAlignment="Middle"><font size="8"/><paragraph rightIndent="3"/></textElement><textFieldExpression><![CDATA[$F{lineTotal}]]></textFieldExpression></textField>
         </band>
     </detail>
 
