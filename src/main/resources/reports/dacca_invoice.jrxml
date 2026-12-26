@@ -46,30 +46,25 @@
                 <imageExpression><![CDATA[$P{P_COMPANY_LOGO}]]></imageExpression>
             </image>
             <staticText>
-                <reportElement x="52" y="3" width="503" height="24"/>
+                <reportElement x="52" y="0" width="503" height="32"/>
                 <textElement verticalAlignment="Middle">
-                    <font size="17" isBold="true"/>
+                    <font size="22" isBold="true"/>
                 </textElement>
-                <text><![CDATA[Dacca Auto Spare Parts LLC]]></text>
+                <text><![CDATA[DACCA AUTO SPARE PARTS LLC]]></text>
             </staticText>
             <staticText>
-                <reportElement x="52" y="29" width="503" height="13"/>
-                <textElement markup="html"><font size="8"/></textElement>
-                <text><![CDATA[<b>Address:</b> Industrial Area 1, BMW Road, Sharjah, United Arab Emirates]]></text>
+                <reportElement x="52" y="36" width="350" height="14"/>
+                <textElement><font size="9"/></textElement>
+                <text><![CDATA[Industrial Area 1, BMW Road, Sharjah, United Arab Emirates]]></text>
             </staticText>
             <staticText>
-                <reportElement x="52" y="43" width="228" height="13"/>
-                <textElement markup="html"><font size="8"/></textElement>
-                <text><![CDATA[<b>Email:</b> daccaautoparts@yahoo.com]]></text>
+                <reportElement x="52" y="54" width="350" height="14"/>
+                <textElement markup="html"><font size="8.5"/></textElement>
+                <text><![CDATA[<b>Email:</b> daccaautoparts@yahoo.com&#160;&#160;&#160;<b>Phone:</b> 065394489]]></text>
             </staticText>
             <staticText>
-                <reportElement x="285" y="43" width="270" height="13"/>
-                <textElement markup="html"><font size="8"/></textElement>
-                <text><![CDATA[<b>Phone:</b> 065394489]]></text>
-            </staticText>
-            <staticText>
-                <reportElement x="52" y="57" width="503" height="13"/>
-                <textElement markup="html"><font size="8"/></textElement>
+                <reportElement x="52" y="72" width="350" height="14"/>
+                <textElement markup="html"><font size="9"/></textElement>
                 <text><![CDATA[<b>TRN:</b> 100341286100003]]></text>
             </staticText>
             <textField>
