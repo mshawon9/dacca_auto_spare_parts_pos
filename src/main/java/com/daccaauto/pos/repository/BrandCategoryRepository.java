@@ -19,6 +19,7 @@ public interface BrandCategoryRepository extends JpaRepository<BrandCategoryEnti
     List<BrandCategoryEntity> findByBrandIdAndActiveTrueOrderByCategoryNameAsc(Long brandId);
 
     long deleteByCategory_Id(Long categoryId);
+    long deleteByBrand_Id(Long brandId);
 
     List<BrandCategoryEntity> findByCategory_Id(Long categoryId);
 }

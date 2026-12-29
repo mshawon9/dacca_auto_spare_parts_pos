@@ -1,7 +1,6 @@
 package com.daccaauto.pos.service.serviceImpl;
 
 import com.daccaauto.pos.dto.product.ProductImportResult;
-import com.daccaauto.pos.entity.BrandCategoryEntity;
 import com.daccaauto.pos.entity.BrandEntity;
 import com.daccaauto.pos.entity.ProductAlternativePartNumberEntity;
 import com.daccaauto.pos.entity.ProductApplicationEntity;
@@ -15,7 +14,6 @@ import com.daccaauto.pos.entity.StoreEntity;
 import com.daccaauto.pos.entity.VehicleApplicationEntity;
 import com.daccaauto.pos.entity.VehicleMakeEntity;
 import com.daccaauto.pos.entity.VehicleModelEntity;
-import com.daccaauto.pos.repository.BrandCategoryRepository;
 import com.daccaauto.pos.repository.BrandRepository;
 import com.daccaauto.pos.repository.ProductAlternativePartNumberRepository;
 import com.daccaauto.pos.repository.ProductApplicationRepository;
@@ -96,7 +94,6 @@ public class ProductImportServiceImpl implements ProductImportService {
     private final ProductRepository productRepository;
     private final ProductCategoryRepository categoryRepository;
     private final BrandRepository brandRepository;
-    private final BrandCategoryRepository brandCategoryRepository;
     private final ProductAlternativePartNumberRepository alternativePartNumberRepository;
     private final ProductApplicationRepository productApplicationRepository;
     private final ProductGroupRepository productGroupRepository;
@@ -194,7 +191,6 @@ public class ProductImportServiceImpl implements ProductImportService {
 
             ProductCategoryEntity category = categories.get(key(row.category));
             BrandEntity brand = brands.get(key(row.brand));
-            ensureBrandCategoryMapping(category, brand);
 
             String importKey = productImportKey(brand, row.partNumber);
             ProductEntity product = productsByImportKey.computeIfAbsent(importKey, ignored ->
@@ -603,18 +599,6 @@ public class ProductImportServiceImpl implements ProductImportService {
         return stores;
     }
 
-    private void ensureBrandCategoryMapping(ProductCategoryEntity category, BrandEntity brand) {
-        if (brandCategoryRepository.existsByBrandIdAndCategoryId(brand.getId(), category.getId())) {
-            return;
-        }
-
-        BrandCategoryEntity mapping = new BrandCategoryEntity();
-        mapping.setCategory(category);
-        mapping.setBrand(brand);
-        mapping.setActive(true);
-        mapping.setDisplayOrder(1);
-        brandCategoryRepository.save(mapping);
-    }
 
     private String resolveBarcode(ProductCategoryEntity category,
                                   ProductEntity product,

@@ -31,7 +31,7 @@ class BrandServiceImplTest {
     @BeforeEach
     void setUp() {
         brandRepository = mock(BrandRepository.class);
-        service = new BrandServiceImpl(brandRepository);
+        service = new BrandServiceImpl(brandRepository, mock(com.daccaauto.pos.repository.BrandCategoryRepository.class));
     }
 
     @Test

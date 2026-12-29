@@ -9,7 +9,7 @@ import com.daccaauto.pos.entity.ProductPosition;
 import com.daccaauto.pos.exception.DuplicateResourceException;
 import com.daccaauto.pos.exception.ResourceNotFoundException;
 import com.daccaauto.pos.exception.ProductImageException;
-import com.daccaauto.pos.service.BrandCategoryService;
+import com.daccaauto.pos.service.BrandService;
 import com.daccaauto.pos.service.ProductCategoryService;
 import com.daccaauto.pos.service.ProductImportService;
 import com.daccaauto.pos.service.ProductService;
@@ -44,7 +44,7 @@ public class ProductController {
     private final com.daccaauto.pos.service.ProductSupplierService productSupplierService;
     private final ProductImportService productImportService;
     private final ProductCategoryService productCategoryService;
-    private final BrandCategoryService brandCategoryService;
+    private final BrandService brandService;
     private final VehicleApplicationService vehicleApplicationService;
     private final VehicleMakeService vehicleMakeService;
 
@@ -89,7 +89,7 @@ public class ProductController {
         model.addAttribute("endItem", endItem);
         model.addAttribute("pageSize", pageSize);
         model.addAttribute("categories", productCategoryService.getAll());
-        model.addAttribute("brands", categoryId == null ? java.util.List.of() : brandCategoryService.getBrandsByCategoryId(categoryId));
+        model.addAttribute("brands", brandService.getAll());
         model.addAttribute("vehicleMakes", vehicleMakeService.getAll());
 
         model.addAttribute("keyword", keyword);
@@ -452,7 +452,7 @@ public class ProductController {
 
     private void loadReferences(Model model, Long categoryId) {
         model.addAttribute("categories", productCategoryService.getAll());
-        model.addAttribute("brands", categoryId == null ? java.util.List.of() : brandCategoryService.getBrandsByCategoryId(categoryId));
+        model.addAttribute("brands", brandService.getAll());
         model.addAttribute("applications", vehicleApplicationService.getAll(null, null, null));
         model.addAttribute("vehicleMakes", vehicleMakeService.getAll());
         model.addAttribute("productPositions", ProductPosition.values());

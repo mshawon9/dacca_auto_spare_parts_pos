@@ -120,7 +120,7 @@ public class BrandController {
         try {
             brandService.delete(id);
             redirectAttributes.addFlashAttribute("successMessage", "Brand deleted successfully.");
-        } catch (ResourceNotFoundException ex) {
+        } catch (DuplicateResourceException | ResourceNotFoundException ex) {
             redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
         }
         return "redirect:/brands";

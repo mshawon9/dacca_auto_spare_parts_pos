@@ -21,8 +21,6 @@ class PurchaseInvoiceProductDefaultsTest {
         var captured = new ProductCreateRequest[1];
         var service = new PurchaseInvoiceProductService(
             stub(ProductService.class, (method, args) -> { captured[0] = (ProductCreateRequest) args[0]; return null; }),
-            stub(BrandCategoryRepository.class, (method, args) -> true),
-            stub(BrandCategoryService.class, (method, args) -> { throw new AssertionError("Unexpected mapping write"); }),
             stub(BrandRepository.class, (method, args) -> Optional.of(brand)),
             stub(ProductCategoryRepository.class, (method, args) -> Optional.of(category)),
             stub(ProductRepository.class, (method, args) -> false),

@@ -151,32 +151,6 @@ $(function () {
             return cleaned;
         }
 
-        function loadBrands(categoryId, selectedBrandId) {
-            $brand.empty().append('<option value="">Select brand</option>');
-            $brand.val('').trigger('change');
-
-            if (!categoryId) {
-                return $.Deferred().resolve().promise();
-            }
-
-            return $.get('/api/v1/lookups/brands', { categoryId: categoryId }, function (data) {
-                $.each(data, function (_, item) {
-                    const option = $('<option>', {
-                        value: item.id,
-                        text: item.name
-                    });
-
-                    if (selectedBrandId && String(selectedBrandId) === String(item.id)) {
-                        option.prop('selected', true);
-                    }
-
-                    $brand.append(option);
-                });
-
-                $brand.trigger('change');
-            });
-        }
-
         function generateBarcode(force) {
             const categoryId = $category.val();
 
@@ -251,7 +225,7 @@ $(function () {
             suppressCategoryChange = true;
             $category.val(product.categoryId ? String(product.categoryId) : '').trigger('change');
             suppressCategoryChange = false;
-            loadBrands(product.categoryId, copyBrand ? product.brandId : null);
+            $brand.val(copyBrand && product.brandId ? String(product.brandId) : '').trigger('change');
 
             $('#name').val(product.name || '');
             $('#position').val(product.position || '');
@@ -360,7 +334,6 @@ $(function () {
             if (suppressCategoryChange) {
                 return;
             }
-            loadBrands($(this).val(), null);
             $barcode.val('');
             generateBarcode(false);
             updatePreview();
@@ -627,9 +600,7 @@ $(function () {
         updatePreview();
 
         const initialCategoryId = $category.val();
-        const initialBrandId = $brand.val();
         if (initialCategoryId) {
-            loadBrands(initialCategoryId, initialBrandId);
             generateBarcode(false);
         }
 

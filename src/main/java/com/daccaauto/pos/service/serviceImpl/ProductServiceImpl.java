@@ -36,7 +36,6 @@ public class ProductServiceImpl implements ProductService {
     private final ProductApplicationRepository productApplicationRepository;
     private final ProductCategoryRepository categoryRepository;
     private final BrandRepository brandRepository;
-    private final BrandCategoryRepository brandCategoryRepository;
     private final VehicleApplicationRepository vehicleApplicationRepository;
     private final ProductRepository productRepository;
     private final ProductSimilarityRepository productSimilarityRepository;
@@ -55,7 +54,6 @@ public class ProductServiceImpl implements ProductService {
         BrandEntity brand = brandRepository.findById(request.getBrandId())
             .orElseThrow(() -> new ResourceNotFoundException("Brand not found: " + request.getBrandId()));
 
-        validateBrandAllowedForCategory(request.getBrandId(), request.getCategoryId());
 
         String partNumber = removePartNumberSpaces(request.getPartNumber());
         String normalizedPartNumber = normalizePartNumber(partNumber);
@@ -100,7 +98,6 @@ public class ProductServiceImpl implements ProductService {
         BrandEntity brand = brandRepository.findById(request.getBrandId())
             .orElseThrow(() -> new ResourceNotFoundException("Brand not found: " + request.getBrandId()));
 
-        validateBrandAllowedForCategory(request.getBrandId(), request.getCategoryId());
 
         String partNumber = removePartNumberSpaces(request.getPartNumber());
         String normalizedPartNumber = normalizePartNumber(partNumber);
@@ -347,11 +344,6 @@ public class ProductServiceImpl implements ProductService {
         productImageStorageService.delete(entity.getImageFileName());
     }
 
-    private void validateBrandAllowedForCategory(Long brandId, Long categoryId) {
-        if (!brandCategoryRepository.existsByBrandIdAndCategoryIdAndActiveTrue(brandId, categoryId)) {
-            throw new DuplicateResourceException("Selected brand is not allowed for the selected category");
-        }
-    }
 
     private void syncApplications(ProductEntity product, Set<Long> applicationIds) {
         productApplicationRepository.deleteByProductId(product.getId());

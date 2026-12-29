@@ -34,10 +34,18 @@ New Product before saving. Remove a row with its normal delete button to exclude
 it. Matched rows show a compact status; Change product reveals the selector.
 
 New Product opens a prefilled modal. Choose or create category and brand inside
-the same modal. Creating a product links its brand/category and creates its
+the same modal. Category and brand are independent selections. Creating a product creates its
 catalog record immediately, but does not set cost or stock. New categories and
 brands are also created immediately and remain if you later cancel the PO.
 Duplicate names/brand+part numbers use the application's existing validation.
+
+Categories no longer contain a brand picker or filter. Product entry offers
+separate + New Category / + New Brand dialogs with Save & Select, keeping the
+unsaved product fields intact. Product filters load all brands and changing
+category does not clear a selected brand. Imports and purchase quick-create no
+longer create category-brand mappings. Existing products and legacy mapping rows
+are preserved; legacy links are cleaned up only when deleting their category or
+brand, while product references still prevent unsafe deletion.
 
 The PO uses tax-exclusive unit prices plus a tax percentage per line. If only
 tax-inclusive prices are readable, extraction leaves the unit price blank for

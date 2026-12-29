@@ -153,6 +153,7 @@
 
                                         <div class="col-md-6">
                                             <label for="categoryId" class="form-label">Category <span class="text-danger">*</span></label>
+                                            <button type="button" class="btn btn-sm btn-link float-end p-0" data-product-reference="category">+ New Category</button>
                                             <select id="categoryId" th:field="*{categoryId}" class="form-select"
                                                     th:classappend="${#fields.hasErrors('categoryId')} ? ' is-invalid' : ''">
                                                 <option value="">Select category</option>
@@ -174,6 +175,7 @@
 
                                         <div class="col-md-6">
                                             <label for="brandId" class="form-label">Brand <span class="text-danger">*</span></label>
+                                            <button type="button" class="btn btn-sm btn-link float-end p-0" data-product-reference="brand">+ New Brand</button>
                                             <select id="brandId" th:field="*{brandId}" class="form-select"
                                                     th:classappend="${#fields.hasErrors('brandId')} ? ' is-invalid' : ''">
                                                 <option value="">Select brand</option>
@@ -334,7 +336,7 @@
                                     <h3 class="card-title">Notes</h3>
                                 </div>
                                 <div class="card-body small text-muted">
-                                    Brand is filtered by the selected category.<br>
+                                    Category and brand are independent. Use + New to add either one without leaving this form.<br>
                                     Use Applications for fitment like Civic 2006 Up.<br>
                                     Supplier prices should be managed separately.
                                 </div>
@@ -439,7 +441,7 @@
 <!--begin::Third Party Plugin(OverlayScrollbars)-->
 <!-- =============================================== -->
 <!-- common script START -->
-<div th:replace="fragments/commonscripts :: commonscripts"/>
+<div th:replace="~{fragments/commonscripts :: commonscripts}"></div>
 <!-- common script END -->
 <script src="/resources/lib/jquery-validation/jquery.validate.min.js"></script>
 <script src="/resources/js/jquery.bootstrap-duallistbox.min.js"></script>
@@ -447,5 +449,20 @@
 
 <div id="productFormPageData" class="d-none" th:attr="data-edit-mode=${editMode},data-current-product-id=${productId}"></div>
 <script src="/resources/js/product-form.js"></script>
+<div class="modal fade" id="productReferenceModal" tabindex="-1" aria-labelledby="productReferenceTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+        <form id="productReferenceForm">
+            <div class="modal-header"><h5 id="productReferenceTitle" class="modal-title">New Category</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+            <div class="modal-body">
+                <div id="productReferenceError" class="alert alert-danger d-none" role="alert"></div>
+                <label for="productReferenceName" class="form-label">Name *</label>
+                <input type="text" id="productReferenceName" class="form-control" required maxlength="100" autocomplete="off" placeholder="Enter name">
+                <div class="form-text">Creates an active entry and selects it for this product. Your product details stay unchanged.</div>
+            </div>
+            <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button><button type="submit" id="productReferenceSave" class="btn btn-primary">Save &amp; Select</button></div>
+        </form>
+    </div></div>
+</div>
+<script src="/resources/js/product-reference.js"></script>
 </body>
 </html>

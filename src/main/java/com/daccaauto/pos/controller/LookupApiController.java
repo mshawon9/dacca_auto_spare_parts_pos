@@ -3,7 +3,7 @@ package com.daccaauto.pos.controller;
 import com.daccaauto.pos.dto.brand.BrandResponse;
 import com.daccaauto.pos.dto.vehicle.VehicleMakeResponse;
 import com.daccaauto.pos.dto.vehicle.VehicleModelResponse;
-import com.daccaauto.pos.service.BrandCategoryService;
+import com.daccaauto.pos.service.BrandService;
 import com.daccaauto.pos.service.VehicleMakeService;
 import com.daccaauto.pos.service.VehicleModelService;
 import lombok.RequiredArgsConstructor;
@@ -16,15 +16,15 @@ import java.util.List;
 @RequiredArgsConstructor
 public class LookupApiController {
 
-    private final BrandCategoryService brandCategoryService;
+    private final BrandService brandService;
 
     private final VehicleMakeService vehicleMakeService;
 
     private final VehicleModelService vehicleModelService;
 
     @GetMapping("/brands")
-    public List<BrandResponse> getBrandsByCategory(@RequestParam Long categoryId) {
-        return brandCategoryService.getBrandsByCategoryId(categoryId);
+    public List<BrandResponse> getBrands() {
+        return brandService.getAll();
     }
 
     @GetMapping("/vehicle-makes")

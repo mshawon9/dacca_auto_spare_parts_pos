@@ -5,8 +5,6 @@ import jakarta.validation.constraints.Size;
 import lombok.Getter;
 import lombok.Setter;
 
-import java.util.LinkedHashSet;
-import java.util.Set;
 
 @Getter
 @Setter
@@ -23,5 +21,4 @@ public class ProductCategoryCreateRequest {
 
     private Boolean active = true;
 
-    private Set<Long> brandIds = new LinkedHashSet<>();
 }

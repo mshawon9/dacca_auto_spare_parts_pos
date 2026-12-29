@@ -11,5 +11,4 @@ public interface ProductCategoryService {
     List<ProductCategoryResponse> getAll();
     void delete(Long id);
 
-    List<ProductCategoryResponse> getAllFilteredByBrand(Long brandId);
 }

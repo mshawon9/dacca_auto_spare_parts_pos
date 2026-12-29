@@ -3,13 +3,10 @@ package com.daccaauto.pos.service.serviceImpl;
 import  com.daccaauto.pos.dto.category.ProductCategoryCreateRequest;
 import  com.daccaauto.pos.dto.category.ProductCategoryResponse;
 import  com.daccaauto.pos.dto.category.ProductCategoryUpdateRequest;
-import  com.daccaauto.pos.entity.BrandCategoryEntity;
-import  com.daccaauto.pos.entity.BrandEntity;
 import  com.daccaauto.pos.entity.ProductCategoryEntity;
 import  com.daccaauto.pos.exception.DuplicateResourceException;
 import  com.daccaauto.pos.exception.ResourceNotFoundException;
 import  com.daccaauto.pos.repository.BrandCategoryRepository;
-import  com.daccaauto.pos.repository.BrandRepository;
 import  com.daccaauto.pos.repository.ProductCategoryRepository;
 import  com.daccaauto.pos.service.ProductCategoryService;
 import lombok.RequiredArgsConstructor;
@@ -20,8 +17,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.*;
-import java.util.function.Function;
-import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -29,7 +24,6 @@ import java.util.stream.Collectors;
 public class ProductCategoryServiceImpl implements ProductCategoryService {
 
     private final ProductCategoryRepository categoryRepository;
-    private final BrandRepository brandRepository;
     private final BrandCategoryRepository brandCategoryRepository;
 
     @Override
@@ -50,7 +44,6 @@ public class ProductCategoryServiceImpl implements ProductCategoryService {
         try {
             ProductCategoryEntity saved = categoryRepository.save(entity);
 
-            syncCategoryBrands(saved, request.getBrandIds());
 
             return map(saved);
         } catch (DataIntegrityViolationException ex) {
@@ -79,7 +72,6 @@ public class ProductCategoryServiceImpl implements ProductCategoryService {
 
         ProductCategoryEntity saved = categoryRepository.save(entity);
 
-        syncCategoryBrands(saved, request.getBrandIds());
 
         return map(saved);
     }
@@ -104,22 +96,6 @@ public class ProductCategoryServiceImpl implements ProductCategoryService {
     }
 
     @Override
-    @Transactional(readOnly = true)
-    public List<ProductCategoryResponse> getAllFilteredByBrand(Long brandId) {
-        if (brandId == null) {
-            return getAll();
-        }
-
-        return brandCategoryRepository.findByBrandIdAndActiveTrueOrderByCategoryNameAsc(brandId)
-                .stream()
-                .map(BrandCategoryEntity::getCategory)
-                .filter(ProductCategoryEntity::isActive)
-                .distinct()
-                .map(this::map)
-                .toList();
-    }
-
-    @Override
     @CacheEvict(cacheNames = {"productCategories", "brandsByCategory"}, allEntries = true)
     public void delete(Long id) {
         ProductCategoryEntity entity = categoryRepository.findById(id)
@@ -138,41 +114,6 @@ public class ProductCategoryServiceImpl implements ProductCategoryService {
         return "Cannot delete this category because products or product groups are using it. Move those items to another category first.";
     }
 
-    @Transactional
-    public void syncCategoryBrands(ProductCategoryEntity category, Set<Long> brandIds) {
-        brandCategoryRepository.deleteByCategory_Id(category.getId());
-        brandCategoryRepository.flush();
-
-        if (brandIds == null || brandIds.isEmpty()) {
-            return;
-        }
-
-        Set<Long> uniqueBrandIds = new LinkedHashSet<>(brandIds);
-        List<BrandEntity> brands = brandRepository.findAllById(uniqueBrandIds);
-
-        Map<Long, BrandEntity> brandMap = brands.stream()
-                .collect(Collectors.toMap(BrandEntity::getId, Function.identity()));
-
-        List<BrandCategoryEntity> mappings = new ArrayList<>();
-        int order = 1;
-
-        for (Long brandId : uniqueBrandIds) {
-            BrandEntity brand = brandMap.get(brandId);
-            if (brand == null) {
-                throw new IllegalArgumentException("Brand not found: " + brandId);
-            }
-
-            BrandCategoryEntity mapping = new BrandCategoryEntity();
-            mapping.setBrand(brand);
-            mapping.setCategory(category);
-            mapping.setDisplayOrder(order++);
-            mapping.setActive(true);
-
-            mappings.add(mapping);
-        }
-
-        brandCategoryRepository.saveAll(mappings);
-    }
 
     private ProductCategoryResponse map(ProductCategoryEntity entity) {
         return new ProductCategoryResponse(

@@ -21,6 +21,7 @@ import java.util.List;
 public class BrandServiceImpl implements BrandService {
 
     private final BrandRepository brandRepository;
+    private final com.daccaauto.pos.repository.BrandCategoryRepository legacyMappings;
 
     @Override
     @CacheEvict(cacheNames = "brandsByCategory", allEntries = true)
@@ -64,7 +65,8 @@ public class BrandServiceImpl implements BrandService {
     @Override
     @Transactional(readOnly = true)
     public List<BrandResponse> getAll() {
-        return brandRepository.findAll().stream().map(this::map).toList();
+        return brandRepository.findAll().stream().map(this::map)
+            .sorted(java.util.Comparator.comparing(BrandResponse::name, String.CASE_INSENSITIVE_ORDER)).toList();
     }
 
     @Override
@@ -72,7 +74,14 @@ public class BrandServiceImpl implements BrandService {
     public void delete(Long id) {
         BrandEntity entity = brandRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Brand not found: " + id));
-        brandRepository.delete(entity);
+        // Old category links must not block deletion of an otherwise unused brand.
+        legacyMappings.deleteByBrand_Id(id);
+        try {
+            brandRepository.delete(entity);
+            brandRepository.flush();
+        } catch (org.springframework.dao.DataIntegrityViolationException ex) {
+            throw new DuplicateResourceException("Cannot delete this brand because products are using it. Move those products to another brand first.");
+        }
     }
 
     private BrandResponse map(BrandEntity entity) {
