@@ -25,7 +25,6 @@ class SaleInvoiceReferenceTest {
                     parameters.put("P_CUSTOMER_ADDRESS", "Sharjah, United Arab Emirates");
                     parameters.put("P_CUSTOMER_MOBILE", "0500000000");
                     parameters.put("P_CUSTOMER_TRN", "");
-                    parameters.put("P_DUE_DATE", "");
                     parameters.put("P_INVOICE_NO", "1000");
                     parameters.put("P_INVOICE_DATE", "09-10-2026");
                     parameters.put("P_INVOICE_PAYMENT", "CASH");
@@ -37,7 +36,8 @@ class SaleInvoiceReferenceTest {
                     parameters.put("P_TOTAL_IN_WORDS", "FIFTY TWO DIRHAMS AND FIFTY FILS ONLY");
                     var items = java.util.List.<java.util.Map<String, ?>>of(java.util.Map.of(
                         "sno", 1, "productName", "Sample brake pad", "partNumber", "BP-001",
-                        "quantity", new java.math.BigDecimal("2"), "unitPrice", new java.math.BigDecimal("25.00"),
+                        "quantity", new java.math.BigDecimal("2"), "saleUnit", "CTN",
+                        "unitPrice", new java.math.BigDecimal("25.00"),
                         "subTotal", new java.math.BigDecimal("50.00"), "vatPercent", new java.math.BigDecimal("5"),
                         "vatAmount", new java.math.BigDecimal("2.50"), "lineTotal", new java.math.BigDecimal("52.50")));
                     var print = JasperFillManager.fillReport(report, parameters, new net.sf.jasperreports.engine.data.JRMapCollectionDataSource(items));
@@ -49,6 +49,14 @@ class SaleInvoiceReferenceTest {
                         .anyMatch(JRPrintImage.class::isInstance);
                     assertEquals(!reference.isBlank(), printed);
                     assertTrue(logoPrinted);
+                    var quantity = print.getPages().stream().flatMap(page -> page.getElements().stream())
+                        .filter(JRPrintText.class::isInstance).map(JRPrintText.class::cast)
+                        .anyMatch(text -> "2 CTN".equals(text.getFullText()));
+                    assertTrue(quantity, "Invoice quantity must use the selected sale unit");
+                    boolean partNumberPrinted = print.getPages().stream().flatMap(page -> page.getElements().stream())
+                        .filter(JRPrintText.class::isInstance).map(JRPrintText.class::cast)
+                        .anyMatch(text -> "Part Number".equals(text.getFullText()) || "BP-001".equals(text.getFullText()));
+                    assertTrue(!partNumberPrinted, "Sale invoice must not print a part number");
                     var header = print.getPages().getFirst().getElements().stream()
                         .filter(JRPrintText.class::isInstance).map(JRPrintText.class::cast)
                         .filter(text -> text.getY() < 110).toList();

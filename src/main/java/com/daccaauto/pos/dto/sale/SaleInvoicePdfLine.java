@@ -11,8 +11,8 @@ public class SaleInvoicePdfLine {
 
     private Integer sno;
     private String productName;
-    private String partNumber;
     private BigDecimal quantity;
+    private String saleUnit;
     private BigDecimal unitPrice;
     private BigDecimal subTotal;
     private BigDecimal vatPercent;

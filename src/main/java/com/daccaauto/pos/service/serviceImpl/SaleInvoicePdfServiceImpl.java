@@ -3,7 +3,6 @@ package com.daccaauto.pos.service.serviceImpl;
 import com.daccaauto.pos.dto.sale.SaleInvoicePdfLine;
 import com.daccaauto.pos.entity.CustomerEntity;
 import com.daccaauto.pos.entity.ProductEntity;
-import com.daccaauto.pos.entity.PurchaseUnit;
 import com.daccaauto.pos.entity.SaleEntity;
 import com.daccaauto.pos.entity.SaleLineEntity;
 import com.daccaauto.pos.entity.VatMode;
@@ -92,7 +91,6 @@ public class SaleInvoicePdfServiceImpl implements SaleInvoicePdfService {
         params.put("P_INVOICE_TOTAL", money(sale.getTotal()));
         params.put("P_PAID_AMOUNT", money(sale.getPaidAmount()));
         params.put("P_BALANCE_DUE", money(sale.getBalanceDue()));
-        params.put("P_DUE_DATE", sale.getDueDate() == null ? null : sale.getDueDate().format(DATE_FORMAT));
         params.put("P_TOTAL_IN_WORDS", amountInWords(sale.getTotal()));
         params.put("P_LPO", sale.getNote());
         params.put("REPORT_TITLE", "TAX INVOICE");
@@ -110,9 +108,9 @@ public class SaleInvoicePdfServiceImpl implements SaleInvoicePdfService {
         BigDecimal subTotal = lineSubTotal(sale, line, lineTotal);
         return new SaleInvoicePdfLine(
             index,
-            buildProductDescription(line.getProduct(), line),
-            line.getProduct().getPartNumber(),
+            buildProductDescription(line.getProduct()),
             line.getQuantity(),
+            line.getSaleUnit().name(),
             money(line.getUnitPrice()),
             subTotal,
             sale.getVatPercent(),
@@ -121,11 +119,7 @@ public class SaleInvoicePdfServiceImpl implements SaleInvoicePdfService {
         );
     }
 
-    private String buildProductDescription(ProductEntity product, SaleLineEntity line) {
-        return buildProductDescription(product, line.getSaleUnit());
-    }
-
-    static String buildProductDescription(ProductEntity product, PurchaseUnit saleUnit) {
+    static String buildProductDescription(ProductEntity product) {
         String category = product.getCategory() == null || product.getCategory().isHideInInvoice()
             ? null
             : trimToNull(product.getCategory().getName());
@@ -140,9 +134,6 @@ public class SaleInvoicePdfServiceImpl implements SaleInvoicePdfService {
         String description = category == null
             ? productName
             : (productName == null ? category : category + " | " + productName);
-        if (saleUnit != null && !saleUnit.name().equals("PC") && description != null) {
-            description += " (" + saleUnit + ")";
-        }
         return description;
     }
 
