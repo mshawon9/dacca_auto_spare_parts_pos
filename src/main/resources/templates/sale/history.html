@@ -17,7 +17,7 @@
                     </div>
                     <div class="d-flex gap-2">
                         <a th:href="@{/sales/statements}" class="btn btn-outline-primary">
-                            <i class="bi bi-file-earmark-text me-1"></i> Statements
+                            <i class="bi bi-file-earmark-text me-1"></i> Sales Reports
                         </a>
                         <a th:href="@{/sales/create}" class="btn btn-primary">
                             <i class="bi bi-cart-check me-1"></i> New Sale
@@ -170,44 +170,42 @@
 
                     <div class="card-body p-0">
                         <div class="table-responsive">
-                            <table class="table table-hover align-middle mb-0">
+                            <table id="saleHistoryTable" class="table table-hover align-middle mb-0">
                                 <thead class="table-light align-middle text-nowrap">
                                 <tr>
                                     <th class="ps-3">Invoice</th>
                                     <th>Date</th>
                                     <th>Customer</th>
-                                    <th>Warehouse</th>
-                                    <th>Type</th>
+                                    <th>LPO / Reference</th>
                                     <th>Pay By</th>
                                     <th class="text-end">Items</th>
-                                    <th class="text-end">Total</th>
-                                    <th class="text-end">Paid</th>
+                                    <th class="text-end">Net Total</th>
+                                    <th class="text-end">Net Paid</th>
                                     <th class="text-end">Due</th>
                                     <th class="text-center pe-3">Action</th>
                                 </tr>
                                 </thead>
                                 <tbody>
                                 <tr th:if="${#lists.isEmpty(sales)}">
-                                    <td colspan="11" class="text-center text-muted py-5">No sale found.</td>
+                                    <td colspan="10" class="text-center text-muted py-5">No sale found.</td>
                                 </tr>
                                 <tr th:each="sale : ${sales}">
-                                    <td class="ps-3 fw-semibold" th:text="${sale.invoiceNo()}">SALE-1</td>
-                                    <td th:text="${sale.saleDate()}">2026-07-15</td>
-                                    <td th:text="${sale.customerName()}">Customer</td>
-                                    <td th:text="${sale.storeName()}">Store</td>
-                                    <td>
-                                        <span class="badge text-bg-light border" th:text="${sale.saleType()}">REGULAR</span>
-                                    </td>
-                                    <td th:text="${sale.paymentMethod()}">CASH</td>
-                                    <td class="text-end" th:text="${sale.lineCount()}">0</td>
-                                    <td class="text-end fw-semibold" th:text="${sale.total()}">0.00</td>
-                                    <td class="text-end text-success" th:text="${sale.paidAmount()}">0.00</td>
-                                    <td class="text-end">
+                                    <td data-label="Invoice" class="ps-3 fw-semibold" th:text="${sale.invoiceNo()}">SALE-1</td>
+                                    <td data-label="Date" class="text-nowrap" th:text="${#temporals.format(sale.saleDate(), 'dd-MM-yyyy')}">15-07-2026</td>
+                                    <td data-label="Customer" th:text="${sale.customerName()}">Customer</td>
+                                    <td data-label="LPO / Reference" style="max-width: 220px; overflow-wrap: anywhere;" th:text="${sale.reference() ?: '-'}"></td>
+                                    <td data-label="Pay By" th:text="${sale.paymentMethod()}">CASH</td>
+                                    <td data-label="Items" class="text-end" th:text="${sale.lineCount()}">0</td>
+                                    <td data-label="Net Total" class="text-end fw-semibold"><span th:text="${sale.total()}"></span><div class="small text-muted fw-normal" th:if="${sale.returnedTotal().signum() > 0}" th:text="'Returned: ' + ${sale.returnedTotal()}"></div></td>
+                                    <td data-label="Net Paid" class="text-end text-success" th:text="${sale.paidAmount()}">0.00</td>
+                                    <td data-label="Due" class="text-end">
                                         <span th:class="${sale.balanceDue().signum() > 0 ? 'badge text-bg-warning' : 'text-muted'}"
                                               th:text="${sale.balanceDue()}">0.00</span>
                                     </td>
-                                    <td class="text-center pe-3">
-                                        <div class="btn-group btn-group-sm">
+                                    <td class="text-center pe-3 sale-history-actions">
+                                        <div class="d-flex flex-wrap justify-content-center gap-1">
+                                            <a th:if="${sale.saleType().name() != 'REGULAR' or sale.balanceDue().signum() > 0}" class="btn btn-outline-primary" th:href="@{/sales/{id}/manage(id=${sale.id()}, operation='edit')}">Edit</a>
+                                            <a th:if="${sale.saleType().name() == 'REGULAR' and sale.balanceDue().signum() == 0}" class="btn btn-outline-warning" th:href="@{/sales/{id}/manage(id=${sale.id()}, operation='return')}" th:text="${sale.total().signum() == 0} ? 'Returns' : 'Return'">Return</a>
                                             <button type="button" class="btn btn-outline-info js-sale-details"
                                                     data-bs-toggle="modal" data-bs-target="#saleDetailsModal"
                                                     th:attr="data-id=${sale.id()}">
@@ -257,7 +255,8 @@
 </div>
 
 <div th:replace="sale/sale-detail-modal :: saleDetailModal"></div>
-<div th:replace="fragments/commonscripts :: commonscripts"/>
+<div th:replace="~{fragments/commonscripts :: commonscripts}"></div>
 <div th:replace="sale/sale-detail-modal :: saleDetailScript"></div>
+<link rel="stylesheet" href="/resources/css/sale-history.css">
 </body>
 </html>

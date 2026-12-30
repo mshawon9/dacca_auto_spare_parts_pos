@@ -48,4 +48,8 @@ public class SaleLineEntity extends BaseEntity {
     @NotNull
     @Column(name = "line_total", nullable = false, precision = 19, scale = 2)
     private BigDecimal lineTotal;
+
+    @Column(precision = 19, scale = 3)
+    private BigDecimal returnedQuantity;
+    public BigDecimal getReturnedQuantity() { return returnedQuantity == null ? BigDecimal.ZERO : returnedQuantity; }
 }

@@ -12,12 +12,13 @@
             <div class="container-fluid">
                 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
                     <div>
-                        <h3 class="mb-1">Credit Collection</h3>
-                        <div class="text-muted">Collect regular credit and monthly statement payments with cheque details.</div>
+                        <h3 class="mb-1">Invoice Follow-up</h3>
+                        <div class="text-muted">Find unpaid or overdue invoices and manage due dates. For account payments and statements, use Customer Accounts.</div>
                     </div>
-                    <a th:href="@{/sales/statements(statementType='credit')}" class="btn btn-outline-primary">
-                        <i class="bi bi-file-earmark-text me-1"></i> Credit Statement
-                    </a>
+                    <div class="d-flex flex-wrap gap-2">
+                        <a th:href="@{/customer-statements(customerId=${customerId},type=${collectionType == 'monthly' ? 'monthly' : 'regular'},month=${statementMonth})}" class="btn btn-outline-success">Back to Customer Accounts</a>
+                        <a th:href="@{/sales/statements(statementType='credit')}" class="btn btn-outline-primary"><i class="bi bi-file-earmark-text me-1"></i> Unpaid Invoices</a>
+                    </div>
                 </div>
             </div>
         </div>

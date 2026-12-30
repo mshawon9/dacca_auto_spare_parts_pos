@@ -64,4 +64,10 @@ public class CustomerEntity extends BaseEntity {
 
     @Column(name = "default_credit_days")
     private Integer defaultCreditDays;
+
+    @jakarta.persistence.Enumerated(jakarta.persistence.EnumType.STRING)
+    @Column(name = "default_vat_mode", length = 20)
+    private VatMode defaultVatMode = VatMode.INCLUSIVE;
+
+    public VatMode getDefaultVatMode() { return defaultVatMode == null ? VatMode.INCLUSIVE : defaultVatMode; }
 }

@@ -254,6 +254,7 @@ $(function () {
             $('#quickQuantity').trigger('focus').select();
         });
 
+        let preferenceVersion = 0;
         $('#customerId, #storeId').on('change', function () {
             if (hydratingDraft) {
                 return;
@@ -265,6 +266,26 @@ $(function () {
             $('#purchaseUnitCost').empty();
             $('#priceSource').text('-');
             $('#quickUnitPrice').val('');
+            if (this.id === 'customerId') {
+                const version = ++preferenceVersion;
+                const customerId = $(this).val();
+                if (customerId) {
+                    $('#addSelectedProductButton, #reviewSaleButton').prop('disabled', true);
+                    $.get('/sales/customer-preference', {customerId}).done(function (preference) {
+                        if (version !== preferenceVersion) return;
+                        $('#vatMode').val(preference.vatMode || 'INCLUSIVE');
+                        if (preference.alwaysCredit) {
+                            if ($('#saleType').val() === 'REGULAR') $('#saleType').val('CREDIT_INSTALLMENT');
+                            $('#paymentMethod').val('CREDIT'); $('#paidAmount').val('0');
+                        }
+                        if (draftId) saveHeader();
+                    }).fail(function () { if (version === preferenceVersion) showError('Could not load customer VAT preference. Check the VAT type before continuing.'); })
+                        .always(function () { if (version === preferenceVersion) $('#addSelectedProductButton, #reviewSaleButton').prop('disabled', false); });
+                    return;
+                }
+                $('#vatMode').val('INCLUSIVE');
+                $('#addSelectedProductButton, #reviewSaleButton').prop('disabled', false);
+            }
             if (draftId) {
                 saveHeader();
             }

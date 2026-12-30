@@ -85,7 +85,7 @@
                                             </button>
                                             <button type="button" class="btn btn-sm btn-warning btn-customer-edit"
                                                     data-bs-toggle="modal" data-bs-target="#customerModal"
-                                                    th:attr="data-id=${item.id()},data-name=${item.name()},data-contact-person=${item.contactPerson()},data-phone=${item.phone()},data-email=${item.email()},data-trn-number=${item.trnNumber()},data-address=${item.address()},data-active=${item.active()},data-always-credit=${item.alwaysCredit()},data-default-credit-days=${item.defaultCreditDays()}">
+                                                    th:attr="data-id=${item.id()},data-name=${item.name()},data-contact-person=${item.contactPerson()},data-phone=${item.phone()},data-email=${item.email()},data-trn-number=${item.trnNumber()},data-address=${item.address()},data-active=${item.active()},data-always-credit=${item.alwaysCredit()},data-default-credit-days=${item.defaultCreditDays()},data-vat-mode=${item.defaultVatMode()}">
                                                 Edit
                                             </button>
                                             <form th:action="@{/customers/{id}/delete(id=${item.id()})}" method="post"
@@ -177,6 +177,15 @@
                     <div class="form-check mt-2">
                         <input type="checkbox" id="alwaysCredit" th:field="*{alwaysCredit}" class="form-check-input">
                         <label class="form-check-label" for="alwaysCredit">Always sell on credit</label>
+                    </div>
+                    <div class="mt-3">
+                        <label for="defaultVatMode" class="form-label">Default Sale VAT Type</label>
+                        <select id="defaultVatMode" th:field="*{defaultVatMode}" class="form-select" th:classappend="${#fields.hasErrors('defaultVatMode')} ? ' is-invalid' : ''">
+                            <option value="INCLUSIVE">Price includes VAT</option>
+                            <option value="EXCLUSIVE">Add VAT to price</option>
+                        </select>
+                        <div class="invalid-feedback" th:if="${#fields.hasErrors('defaultVatMode')}" th:errors="*{defaultVatMode}"></div>
+                        <div class="form-text">Applied automatically when this customer is selected for a new sale. Existing invoices keep their VAT type.</div>
                     </div>
                     <div class="mt-3">
                         <label for="defaultCreditDays" class="form-label">Default Credit Days</label>

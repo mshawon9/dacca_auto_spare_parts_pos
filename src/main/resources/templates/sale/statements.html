@@ -12,12 +12,12 @@
             <div class="container-fluid">
                 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
                     <div>
-                        <h3 class="mb-1">Sale Statements</h3>
-                        <div class="text-muted">Daily statement, monthly statement, sale statement and credit customer
-                            statement.
+                        <h3 class="mb-1">Sales Reports</h3>
+                        <div class="text-muted">Business sales totals and invoice reports. Use Customer Accounts to receive payments or send a customer statement.
                         </div>
                     </div>
-                    <div class="d-flex gap-2">
+                    <div class="d-flex flex-wrap gap-2">
+                        <a th:href="@{/customer-statements(customerId=${customerId})}" class="btn btn-outline-success">Customer Accounts</a>
                         <a th:href="@{/sales/history}" class="btn btn-outline-primary">
                             <i class="bi bi-clock-history me-1"></i> Sale History
                         </a>
@@ -35,16 +35,14 @@
                     <div class="card-body">
                         <form th:action="@{/sales/statements}" method="get" class="row g-2 align-items-end">
                             <div class="col-lg-2">
-                                <label for="statementType" class="form-label">Statement Type</label>
+                                <label for="statementType" class="form-label">Report Type</label>
                                 <select id="statementType" name="statementType" class="form-select">
-                                    <option value="daily" th:selected="${statementType == 'daily'}">Daily statement
+                                    <option value="daily" th:selected="${statementType == 'daily'}">Daily sales
                                     </option>
-                                    <option value="monthly" th:selected="${statementType == 'monthly'}">Monthly
-                                        statement
+                                    <option value="monthly" th:selected="${statementType == 'monthly'}">Monthly sales
                                     </option>
-                                    <option value="all" th:selected="${statementType == 'all'}">Sale statement</option>
-                                    <option value="credit" th:selected="${statementType == 'credit'}">Credit customer
-                                        statement
+                                    <option value="all" th:selected="${statementType == 'all'}">All sales</option>
+                                    <option value="credit" th:selected="${statementType == 'credit'}">Unpaid credit invoices
                                     </option>
                                 </select>
                             </div>
@@ -188,6 +186,7 @@
                     </div>
 
                     <div class="card-body p-0">
+                        <div class="alert alert-info m-3" th:if="${creditOnly}">Outstanding invoices only. Fully paid invoices are excluded from this statement and its exports.</div>
                         <div class="table-responsive">
                             <table class="table table-hover align-middle mb-0">
                                 <thead class="table-light align-middle text-nowrap">
@@ -195,7 +194,7 @@
                                     <th class="ps-3">Invoice</th>
                                     <th>Date</th>
                                     <th>Customer</th>
-                                    <th>Type</th>
+                                    <th>LPO / Reference</th>
                                     <th>Pay By</th>
                                     <th class="text-end">Subtotal</th>
                                     <th class="text-end">VAT</th>
@@ -215,7 +214,7 @@
                                     <td class="ps-3 fw-semibold" th:text="${sale.invoiceNo()}">SALE-1</td>
                                     <td th:text="${sale.saleDate()}">2026-07-15</td>
                                     <td th:text="${sale.customerName()}">Customer</td>
-                                    <td th:text="${sale.saleType()}">REGULAR</td>
+                                    <td th:text="${sale.reference() ?: '-'}"></td>
                                     <td th:text="${sale.paymentMethod()}">CASH</td>
                                     <td class="text-end" th:text="${sale.subTotal()}">0.00</td>
                                     <td class="text-end" th:text="${sale.vatAmount()}">0.00</td>

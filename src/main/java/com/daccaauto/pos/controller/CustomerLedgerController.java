@@ -48,21 +48,13 @@ public class CustomerLedgerController {
                          @RequestParam(defaultValue = "all") String ledgerType,
                          @RequestParam(required = false) String statementMonth,
                          Model model) {
-        YearMonth selectedMonth = parseMonth(statementMonth);
-        model.addAttribute("customerId", customerId);
-        model.addAttribute("fromDate", fromDate);
-        model.addAttribute("toDate", toDate);
-        model.addAttribute("ledgerType", ledgerType);
-        model.addAttribute("statementMonth", selectedMonth.toString());
-        model.addAttribute("customers", customerRepository.findAll(Sort.by(Sort.Direction.ASC, "name")));
-        model.addAttribute("paymentMethods", Arrays.stream(PaymentMethod.values())
-            .filter(method -> method != PaymentMethod.CREDIT)
-            .toList());
-        model.addAttribute("ledgerRows", customerLedgerService.ledger(customerId, fromDate, toDate, ledgerType, selectedMonth));
-        model.addAttribute("summary", customerLedgerService.summarize(customerId, fromDate, toDate, ledgerType, selectedMonth));
-        model.addAttribute("today", LocalDate.now());
-        model.addAttribute("pageTitle", "Customer Ledger");
-        return "customer-ledger/list";
+        var target = org.springframework.web.util.UriComponentsBuilder.fromPath("/customer-statements")
+            .queryParam("type", "monthly".equals(ledgerType) ? "monthly" : "regular")
+            .queryParam("month", parseMonth(statementMonth));
+        if (customerId != null) target.queryParam("customerId", customerId);
+        if (fromDate != null) target.queryParam("fromDate", fromDate);
+        if (toDate != null) target.queryParam("toDate", toDate);
+        return "redirect:" + target.build().encode().toUriString();
     }
 
     @GetMapping("/export.pdf")

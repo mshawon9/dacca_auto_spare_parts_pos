@@ -24,6 +24,8 @@ public interface SaleService {
     SaleResponse complete(Long id);
 
     List<SelectOption> searchCustomers(String keyword);
+    record CustomerPreference(boolean alwaysCredit, com.daccaauto.pos.entity.VatMode vatMode) { }
+    CustomerPreference customerPreference(Long id);
 
     List<SaleProductOption> searchProducts(String keyword, Long storeId, Long customerId);
 

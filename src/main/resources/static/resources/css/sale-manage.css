@@ -1,0 +1,18 @@
+.sale-manage-table input { min-width: 95px; text-align: center; }
+.sale-manage-table th, .sale-manage-table td { padding: .85rem; }
+.sale-manage-table .manage-product { min-width: 180px; overflow-wrap: anywhere; }
+.sale-manage-search { background: var(--bs-tertiary-bg); }
+#manageMessage { position: sticky; top: .5rem; z-index: 1020; }
+.sale-manage-table { font-variant-numeric: tabular-nums; }
+#manageFields { border: 0; padding: 0; margin: 0; min-width: 0; }
+.sale-manage-summary > div:first-child { flex: 1 1 auto; }
+.sale-manage-summary > div:last-child { flex: 0 0 auto; margin-left: auto; text-align: right; }
+@media (max-width: 767.98px) {
+    .sale-manage-table thead { display: none; }
+    .sale-manage-table tbody tr { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 2px solid var(--bs-border-color); padding: .5rem; }
+    .sale-manage-table tbody td { display: block; border: none; padding: .4rem; }
+    .sale-manage-table tbody td:first-child { grid-column: 1 / -1; }
+    .sale-manage-table tbody td[data-label]::before { content: attr(data-label); display: block; font-size: .75rem; color: var(--bs-secondary-color); margin-bottom: .25rem; }
+    .sale-manage-table input { width: 100%; font-size: 16px; }
+    #saveSaleManage { flex: 1; }
+}

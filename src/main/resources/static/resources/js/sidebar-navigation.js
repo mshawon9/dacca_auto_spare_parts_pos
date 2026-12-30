@@ -3,7 +3,8 @@
     document.addEventListener('DOMContentLoaded', function () {
         const menu = document.querySelector('.sidebar-menu');
         if (!menu) return;
-        const path = window.location.pathname.replace(/\/+$/, '') || '/';
+        const currentPath = window.location.pathname.replace(/\/+$/, '') || '/';
+        const path = /^\/(customer-ledgers|credit-collections)(\/|$)/.test(currentPath) ? '/customer-statements' : currentPath;
         const links = Array.from(menu.querySelectorAll('a.nav-link[href]')).filter(link => link.getAttribute('href') !== '#');
         const matching = links.filter(link => {
             const target = new URL(link.href, window.location.href).pathname.replace(/\/+$/, '') || '/';

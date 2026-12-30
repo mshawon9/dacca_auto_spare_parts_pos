@@ -1,0 +1,12 @@
+#saleHistoryTable { font-variant-numeric: tabular-nums; }
+#saleHistoryTable td, #saleHistoryTable th { padding-top: .85rem; padding-bottom: .85rem; }
+#saleHistoryTable .sale-history-actions .btn { font-size: .8rem; padding: .3rem .6rem; }
+@media (max-width: 767.98px) {
+    #saleHistoryTable thead { display: none; }
+    #saleHistoryTable tbody tr { display: grid; grid-template-columns: 1fr 1fr; padding: .6rem; border-bottom: 2px solid var(--bs-border-color); }
+    #saleHistoryTable tbody td { display: block; border: none; padding: .4rem !important; text-align: left !important; max-width: none !important; overflow-wrap: anywhere; }
+    #saleHistoryTable tbody td[data-label]::before { content: attr(data-label); display: block; font-size: .7rem; font-weight: normal; color: var(--bs-secondary-color); margin-bottom: .15rem; }
+    #saleHistoryTable .sale-history-actions { grid-column: 1 / -1; }
+    #saleHistoryTable td[colspan] { grid-column: 1 / -1; text-align: center !important; }
+    #saleHistoryTable .sale-history-actions .btn { flex: 1; min-height: 38px; }
+}

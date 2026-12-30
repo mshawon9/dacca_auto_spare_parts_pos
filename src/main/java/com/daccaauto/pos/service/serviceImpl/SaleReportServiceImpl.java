@@ -26,6 +26,9 @@ public class SaleReportServiceImpl implements SaleReportService {
 
     private final SaleRepository saleRepository;
 
+    @Override @Transactional(readOnly = true)
+    public boolean hasCreditSales(Long customerId) { return customerId != null && saleRepository.countCreditSales(customerId) > 0; }
+
     @Override
     @Transactional(readOnly = true)
     public Page<SaleHistoryRow> search(String keyword,
@@ -89,11 +92,13 @@ public class SaleReportServiceImpl implements SaleReportService {
             sale.getVatMode(),
             sale.getPaymentMethod(),
             sale.getLines() == null ? 0 : sale.getLines().size(),
-            sale.getSubTotal(),
-            sale.getVatAmount(),
-            sale.getTotal(),
-            sale.getPaidAmount(),
-            sale.getBalanceDue()
+            sale.getSubTotal().subtract(sale.getReturnedTotal().subtract(sale.getReturnedVat())),
+            sale.getVatAmount().subtract(sale.getReturnedVat()),
+            sale.getTotal().subtract(sale.getReturnedTotal()),
+            sale.getPaidAmount().subtract(sale.getReturnedTotal()),
+            sale.getBalanceDue(),
+            sale.getNote(),
+            sale.getReturnedTotal()
         );
     }
 

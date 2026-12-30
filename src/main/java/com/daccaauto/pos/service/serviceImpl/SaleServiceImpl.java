@@ -90,7 +90,9 @@ public class SaleServiceImpl implements SaleService {
             }
             draft.setCustomer(customer);
             if (customer.isAlwaysCredit()) {
-                draft.setSaleType(SaleType.CREDIT_INSTALLMENT);
+                draft.setSaleType(request.getSaleType() == SaleType.MONTHLY_STATEMENT ||
+                    request.getSaleType() == null && draft.getSaleType() == SaleType.MONTHLY_STATEMENT
+                    ? SaleType.MONTHLY_STATEMENT : SaleType.CREDIT_INSTALLMENT);
                 draft.setPaymentMethod(PaymentMethod.CREDIT);
                 draft.setPaidAmount(BigDecimal.ZERO.setScale(PRICE_SCALE));
             }
@@ -111,6 +113,8 @@ public class SaleServiceImpl implements SaleService {
         }
         if (request.getVatMode() != null) {
             draft.setVatMode(request.getVatMode());
+        } else if (draft.getCustomer() != null) {
+            draft.setVatMode(draft.getCustomer().getDefaultVatMode());
         }
         draft.setVatPercent(request.getVatPercent() == null
             ? defaultVatPercent.setScale(PRICE_SCALE, RoundingMode.HALF_UP)
@@ -316,6 +320,12 @@ public class SaleServiceImpl implements SaleService {
             .limit(20)
             .map(customer -> new SelectOption(customer.getId(), customer.getName()))
             .toList();
+    }
+
+    @Override @Transactional(readOnly = true)
+    public CustomerPreference customerPreference(Long id) {
+        var customer = customerRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Customer not found."));
+        return new CustomerPreference(customer.isAlwaysCredit(), customer.getDefaultVatMode());
     }
 
     @Override

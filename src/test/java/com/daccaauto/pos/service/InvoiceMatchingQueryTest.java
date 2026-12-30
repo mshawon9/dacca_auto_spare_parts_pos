@@ -24,11 +24,12 @@ class InvoiceMatchingQueryTest {
                 if (metadata.getAnnotationMetadata().hasAnnotation(Entity.class.getName())) sources.addAnnotatedClass(Class.forName(metadata.getClassMetadata().getClassName()));
             }
             try (var factory = sources.buildMetadata().buildSessionFactory(); var session = factory.openSession()) {
-                for (var type : new Class<?>[]{ProductRepository.class, ProductSupplierRepository.class}) {
+                for (var type : new Class<?>[]{ProductRepository.class, ProductSupplierRepository.class, com.daccaauto.pos.repository.SaleRepository.class, com.daccaauto.pos.repository.CustomerRepository.class}) {
                     for (var method : type.getMethods()) {
                         var query = method.getAnnotation(Query.class);
-                        if (query != null && (method.getName().equals("matchInvoicePart") || method.getName().startsWith("matchInvoiceSupplier") || method.getName().equals("matchInvoiceContainedName"))) {
+                        if (query != null && (type == com.daccaauto.pos.repository.SaleRepository.class || type == com.daccaauto.pos.repository.CustomerRepository.class || method.getName().equals("matchInvoicePart") || method.getName().startsWith("matchInvoiceSupplier") || method.getName().equals("matchInvoiceContainedName"))) {
                             session.createQuery(query.value(), Object.class);
+                            if (!query.countQuery().isBlank()) session.createQuery(query.countQuery(), Object.class);
                         }
                     }
                 }

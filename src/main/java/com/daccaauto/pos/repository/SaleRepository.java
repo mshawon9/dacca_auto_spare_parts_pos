@@ -16,6 +16,13 @@ import java.util.Optional;
 
 public interface SaleRepository extends JpaRepository<SaleEntity, Long> {
 
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select s from SaleEntity s where s.id = :id")
+    Optional<SaleEntity> findForUpdate(@Param("id") Long id);
+
+    @Query("select count(s) from SaleEntity s where s.customer.id = :customerId and (s.saleType <> com.daccaauto.pos.entity.SaleType.REGULAR or s.balanceDue > 0)")
+    long countCreditSales(@Param("customerId") Long customerId);
+
     @EntityGraph(attributePaths = {"customer", "store"})
     @Query(
         value = """
@@ -27,6 +34,7 @@ public interface SaleRepository extends JpaRepository<SaleEntity, Long> {
             left join p.brand b
             where (:hasKeyword = false
                 or lower(s.invoiceNo) like :keyword
+                or lower(coalesce(s.note, '')) like :keyword
                 or lower(coalesce(c.name, '')) like :keyword
                 or lower(st.name) like :keyword
                 or lower(p.name) like :keyword
@@ -47,6 +55,7 @@ public interface SaleRepository extends JpaRepository<SaleEntity, Long> {
             left join p.brand b
             where (:hasKeyword = false
                 or lower(s.invoiceNo) like :keyword
+                or lower(coalesce(s.note, '')) like :keyword
                 or lower(coalesce(c.name, '')) like :keyword
                 or lower(st.name) like :keyword
                 or lower(p.name) like :keyword
@@ -198,10 +207,10 @@ public interface SaleRepository extends JpaRepository<SaleEntity, Long> {
                                                   @Param("regularOnly") boolean regularOnly);
 
     @Query("""
-        select coalesce(sum(s.subTotal), 0),
-               coalesce(sum(s.vatAmount), 0),
-               coalesce(sum(s.total), 0),
-               coalesce(sum(s.paidAmount), 0),
+        select coalesce(sum(s.subTotal - coalesce(s.returnedTotal, 0) + coalesce(s.returnedVat, 0)), 0),
+               coalesce(sum(s.vatAmount - coalesce(s.returnedVat, 0)), 0),
+               coalesce(sum(s.total - coalesce(s.returnedTotal, 0)), 0),
+               coalesce(sum(s.paidAmount - coalesce(s.returnedTotal, 0)), 0),
                coalesce(sum(s.balanceDue), 0),
                count(s)
         from SaleEntity s

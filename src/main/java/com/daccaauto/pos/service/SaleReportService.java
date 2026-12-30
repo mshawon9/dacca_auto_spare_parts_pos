@@ -18,6 +18,7 @@ public interface SaleReportService {
                                 Pageable pageable);
 
     SaleDetail getDetail(Long id);
+    boolean hasCreditSales(Long customerId);
 
     SaleStatementSummary summarize(LocalDate fromDate,
                                    LocalDate toDate,

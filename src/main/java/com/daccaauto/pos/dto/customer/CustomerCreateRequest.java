@@ -42,4 +42,6 @@ public class CustomerCreateRequest {
 
     @Min(value = 0, message = "Default credit days cannot be negative")
     private Integer defaultCreditDays;
+
+    private com.daccaauto.pos.entity.VatMode defaultVatMode = com.daccaauto.pos.entity.VatMode.INCLUSIVE;
 }

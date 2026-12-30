@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/head :: head}"></head>
+<body class="layout-fixed sidebar-expand-lg sidebar-mini bg-body-tertiary">
+<div class="app-wrapper">
+    <div th:replace="~{fragments/topmenu :: topmenu}"></div>
+    <div th:replace="~{fragments/menusidebar :: menusidebar}"></div>
+    <main class="app-main">
+        <div class="app-content-header"><div class="container-fluid d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div><h3 th:text="${pageTitle}"></h3><div id="invoiceHeading" class="text-muted">Loading invoice...</div></div>
+            <a th:href="@{/sales/history}" class="btn btn-outline-secondary">Back to History</a>
+        </div></div>
+        <div class="app-content"><div class="container-fluid">
+            <div id="manageMessage" class="alert d-none" role="alert" tabindex="-1"></div>
+            <form id="saleManageForm">
+                <fieldset id="manageFields" disabled>
+                    <div class="card"><div class="card-body">
+                        <div class="small text-muted mb-3">Warehouse: <strong id="fixedWarehouse"></strong> (fixed)</div>
+                        <div class="row g-3" th:unless="${returning}">
+                            <div class="col-lg-5"><label for="editCustomer" class="form-label">Customer *</label><select id="editCustomer" class="form-select" required><option value=""></option></select><div id="customerEditHelp" class="form-text"></div></div>
+                            <div class="col-sm-4 col-lg-2"><label for="editDate" class="form-label">Invoice Date *</label><input id="editDate" type="date" class="form-control" required></div>
+                            <div class="col-sm-8 col-lg-3"><label for="editReference" class="form-label">LPO / Reference</label><input id="editReference" class="form-control" maxlength="250"></div>
+                            <div class="col-lg-2"><label for="editVatMode" class="form-label">Price VAT Type</label><select id="editVatMode" class="form-select"><option value="INCLUSIVE">Includes VAT</option><option value="EXCLUSIVE">Excludes VAT</option></select></div>
+                        </div>
+                        <div class="row g-3" th:if="${returning}">
+                            <div class="col-sm-4 col-lg-3"><label for="returnDate" class="form-label">Return Date *</label><input id="returnDate" type="date" class="form-control" required></div>
+                            <div class="col-sm-8 col-lg-3"><label for="refundMethod" class="form-label">Refund By *</label><select id="refundMethod" class="form-select"><option value="CASH">Cash</option><option value="CARD">Card</option><option value="BANK_TRANSFER">Bank Transfer</option></select></div>
+                            <div class="col-lg-6"><label for="returnReason" class="form-label">Return Reason *</label><input id="returnReason" class="form-control" maxlength="250" required placeholder="Damaged, wrong item, customer return..."></div>
+                        </div>
+                    </div></div>
+                    <div class="card">
+                        <div class="card-header"><h3 class="card-title" th:text="${returning} ? 'Choose quantities to return' : 'Invoice Items'"></h3></div>
+                        <div th:unless="${returning}" class="card-body border-bottom sale-manage-search">
+                            <div class="row g-2 align-items-end">
+                                <div class="col-lg-6"><label for="editProduct" class="form-label">Add Product</label><select id="editProduct" class="form-select"><option value=""></option></select></div>
+                                <div class="col-6 col-lg-2"><label for="newQuantity" class="form-label">Quantity (PC)</label><input id="newQuantity" type="number" min="1" step="1" value="1" class="form-control"></div>
+                                <div class="col-6 col-lg-2"><label for="newPrice" class="form-label">Unit Price</label><input id="newPrice" type="number" min="0.01" step="0.01" class="form-control" placeholder="0.00"></div>
+                                <div class="col-lg-2 d-grid"><button type="button" id="addEditProduct" class="btn btn-primary">Add Item</button></div>
+                            </div>
+                            <div class="form-text">Existing quantities and units stay fixed. Prices can be changed; new items use PC. Original VAT type is retained unless you change it above.</div>
+                        </div>
+                        <div class="card-body p-0 table-responsive">
+                            <table class="table table-hover align-middle mb-0 sale-manage-table"><thead class="table-light"><tr><th>Product</th><th th:text="${returning} ? 'Available' : 'Quantity'"></th><th>Unit Price</th><th th:text="${returning} ? 'Return Qty' : 'VAT'"></th><th class="text-end" th:text="${returning} ? 'Refund' : 'Total'"></th><th th:unless="${returning}"></th></tr></thead><tbody id="manageLines"></tbody></table>
+                        </div>
+                        <div class="card-footer d-flex flex-wrap justify-content-between align-items-center gap-3 sale-manage-summary">
+                            <div id="paidSummary" class="text-muted small"></div>
+                            <div class="text-end"><div id="manageVat" class="small text-muted"></div><strong id="manageTotal" class="fs-4">0.00</strong></div>
+                        </div>
+                    </div>
+                    <div class="alert alert-info" th:if="${returning}">The original invoice stays unchanged. Saving records the refund and restores returned pieces to its original warehouse. Process the actual cash/card/bank refund separately.</div>
+                    <div class="d-flex justify-content-end gap-2 mb-3"><a th:href="@{/sales/history}" class="btn btn-outline-secondary">Cancel</a><button id="saveSaleManage" type="submit" class="btn btn-success btn-lg" th:text="${returning} ? 'Review Return' : 'Review Changes'"></button></div>
+                </fieldset>
+            </form>
+            <div id="returnHistory" class="card d-none"><div class="card-header">Previous Returns</div><div id="returnHistoryRows" class="list-group list-group-flush"></div></div>
+        </div></div>
+    </main>
+</div>
+<div class="modal fade" id="manageConfirm" tabindex="-1" aria-labelledby="manageConfirmTitle" aria-hidden="true"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+    <div class="modal-header"><h5 id="manageConfirmTitle" class="modal-title">Confirm Invoice Update</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+    <div id="manageConfirmText" class="modal-body"></div>
+    <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Back</button><button type="button" id="confirmSaleManage" class="btn btn-success">Confirm &amp; Save</button></div>
+</div></div></div>
+<div th:replace="~{fragments/commonscripts :: commonscripts}"></div>
+<link rel="stylesheet" href="/resources/css/sale-manage.css">
+<script src="/resources/js/select2.min.js"></script>
+<div id="saleManageData" class="d-none" th:attr="data-sale-id=${saleId},data-returning=${returning}"></div>
+<script src="/resources/js/sale-manage.js"></script>
+</body>
+</html>

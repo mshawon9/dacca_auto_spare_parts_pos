@@ -33,4 +33,8 @@ public class CreditCollectionRequest {
 
     @Size(max = 250)
     private String note;
+
+    private Long saleId;
+    @Size(max = 36)
+    private String collectionToken;
 }

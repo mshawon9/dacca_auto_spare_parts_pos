@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/head :: head}"></head>
+<body class="layout-fixed sidebar-expand-lg sidebar-mini bg-body-tertiary">
+<div class="app-wrapper">
+    <div th:replace="~{fragments/topmenu :: topmenu}"></div>
+    <div th:replace="~{fragments/menusidebar :: menusidebar}"></div>
+    <main class="app-main">
+        <div class="app-content-header"><div class="container-fluid d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div><h3 class="mb-1" th:text="${pageTitle}"></h3><div class="text-muted">View customer balances, receive payments and download statements in one place.</div></div>
+            <div class="d-flex flex-wrap gap-2">
+                <button type="button" class="btn btn-success" data-bs-toggle="modal" data-bs-target="#statementPaymentModal" th:disabled="${customerId == null or collectibleTotal.signum() == 0}">Receive Payment</button>
+                <a class="btn btn-outline-danger" target="_blank" th:classappend="${customerId == null} ? ' disabled' : ''" th:href="@{/customer-statements/export.pdf(customerId=${customerId},type=${type},fromDate=${fromDate},toDate=${toDate},month=${month})}">Download Statement</a>
+            </div>
+        </div></div>
+        <div class="app-content"><div class="container-fluid">
+            <div th:if="${successMessage}" class="alert alert-success" role="status" th:text="${successMessage}"></div>
+            <div th:if="${errorMessage}" class="alert alert-danger" role="alert" th:text="${errorMessage}"></div>
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <span class="small text-muted">Need to follow up overdue invoices or change a due date?</span>
+                <a class="btn btn-sm btn-outline-secondary" th:href="@{/credit-collections(customerId=${customerId})}">Invoice Follow-up</a>
+            </div>
+            <nav class="nav nav-pills gap-2 mb-3" aria-label="Customer account view">
+                <a class="nav-link border" th:classappend="${type != 'monthly'} ? ' active' : ''" th:href="@{/customer-statements(type='regular',customerId=${customerId},fromDate=${fromDate},toDate=${toDate})}">Account Activity</a>
+                <a class="nav-link border" th:classappend="${type == 'monthly'} ? ' active' : ''" th:href="@{/customer-statements(type='monthly',customerId=${customerId},month=${month})}">Monthly Statement</a>
+            </nav>
+            <div class="card"><div class="card-body">
+                <p class="small text-muted" th:text="${type == 'monthly'} ? 'Send a month-end statement of unpaid invoices. Receive payments here against the total or a specific invoice.' : 'See sales and payments by date. Use Receive Payment for cash, card, bank transfer or cheque, against the total or a specific invoice.'"></p>
+                <form method="get" th:action="@{/customer-statements}" class="row g-3 align-items-end">
+                    <input type="hidden" name="type" th:value="${type}">
+                    <div class="col-lg-5"><label for="statementCustomer" class="form-label">Customer *</label>
+                        <select id="statementCustomer" name="customerId" class="form-select" required><option value="">Select customer</option><option th:each="customer : ${customers}" th:value="${customer.id}" th:text="${customer.name}" th:selected="${customer.id == customerId}"></option></select>
+                    </div>
+                    <div class="col-sm-6 col-lg-3" th:unless="${type == 'monthly'}"><label for="fromDate" class="form-label">From</label><input id="fromDate" type="date" name="fromDate" class="form-control" th:value="${fromDate}"></div>
+                    <div class="col-sm-6 col-lg-3" th:unless="${type == 'monthly'}"><label for="toDate" class="form-label">Statement Date</label><input id="toDate" type="date" name="toDate" class="form-control" th:value="${toDate}"></div>
+                    <div class="col-lg-5" th:if="${type == 'monthly'}"><label for="statementMonth" class="form-label">Statement Month</label><input id="statementMonth" type="month" name="month" class="form-control" th:value="${month}" required></div>
+                    <div class="col-lg-1 d-grid"><button type="submit" class="btn btn-primary">Show</button></div>
+                </form>
+            </div></div>
+            <div th:if="${customerId == null}" class="alert alert-light border">Choose a customer, then press Show. You can view their account, receive money or download a statement.</div>
+            <section th:if="${customerId != null}" class="statement-preview" aria-label="Statement preview">
+                <div class="statement-company">
+                    <div><h4>DACCA AUTO SPARE PARTS LLC</h4><div>Industrial Area 1, BMW Road, Sharjah, United Arab Emirates</div><div>Email: daccaautoparts@yahoo.com &nbsp; Phone: 065394489</div><div>TRN: 100341286100003</div></div>
+                    <div class="text-lg-end"><strong th:text="${statementTitle}"></strong><div th:text="${#temporals.format(statement.fromDate(),'dd-MM-yyyy')} + ' to ' + ${#temporals.format(statement.toDate(),'dd-MM-yyyy')}"></div><div class="small text-muted">Currency: AED</div></div>
+                </div>
+                <div class="statement-recipient"><strong th:text="${statement.customerName()}"></strong><div th:text="${statement.address()}"></div><div th:if="${statement.trn() != null}" th:text="'Customer TRN: ' + ${statement.trn()}"></div></div>
+                <div class="account-balance mb-3">
+                    <div><span class="small text-muted" th:text="${type == 'monthly'} ? 'Unpaid at month-end (AED)' : 'Balance at selected date (AED)'"></span><strong class="d-block fs-3" th:text="${#numbers.formatDecimal(statement.closingBalance(),1,2)}"></strong></div>
+                    <div class="small text-muted">Payments are recorded using their receive date. Later payments may change what is collectible today.</div>
+                </div>
+                <details class="mb-3 account-extra"><summary>Period totals</summary>
+                <div class="row g-2 mt-2 statement-totals">
+                    <div class="col-6 col-lg-3"><div class="statement-total"><span>Opening Balance</span><strong th:text="${#numbers.formatDecimal(statement.openingBalance(),1,2)}"></strong></div></div>
+                    <div class="col-6 col-lg-3"><div class="statement-total"><span>Invoiced During Period</span><strong th:text="${#numbers.formatDecimal(statement.invoiced(),1,2)}"></strong></div></div>
+                    <div class="col-6 col-lg-3"><div class="statement-total"><span>Payments During Period</span><strong class="text-success" th:text="${#numbers.formatDecimal(statement.received(),1,2)}"></strong></div></div>
+                    <div class="col-6 col-lg-3"><div class="statement-total statement-balance"><span>Closing Balance</span><strong th:text="${#numbers.formatDecimal(statement.closingBalance(),1,2)}"></strong></div></div>
+                </div>
+                </details>
+                <div th:unless="${type == 'monthly'}" class="table-responsive">
+                    <div class="small text-muted d-md-none mb-2">Swipe the table to see all columns.</div>
+                    <table class="table statement-table align-middle"><thead><tr><th>Date</th><th>Reference</th><th>Details / Allocation</th><th>Method</th><th class="text-end">Invoiced</th><th class="text-end">Received</th><th class="text-end">Balance</th></tr></thead>
+                        <tbody><tr th:each="entry : ${statement.entries()}" th:classappend="${entry.entryType() == 'OPENING'} ? 'table-light' : ''">
+                            <td class="text-nowrap" th:text="${#temporals.format(entry.entryDate(),'dd-MM-yyyy')}"></td><td class="statement-reference" th:text="${entry.reference()}"></td>
+                            <td><strong class="small" th:text="${entry.entryType()}"></strong><div class="small text-muted statement-details" th:text="${entry.description()}"></div>
+                                <div class="small" th:if="${entry.chequeNumber() != null}" th:text="'Cheque ' + ${entry.chequeNumber()} + ' | Date ' + ${entry.chequeDate() == null ? '-' : #temporals.format(entry.chequeDate(),'dd-MM-yyyy')}"></div>
+                            </td>
+                            <td th:text="${entry.paymentMethod() == null ? '-' : #strings.replace(entry.paymentMethod().name(),'_',' ')}"></td>
+                            <td class="text-end" th:text="${entry.debit().signum() == 0 ? '-' : #numbers.formatDecimal(entry.debit(),1,2)}"></td><td class="text-end text-success" th:text="${entry.credit().signum() == 0 ? '-' : #numbers.formatDecimal(entry.credit(),1,2)}"></td><td class="text-end fw-semibold" th:text="${#numbers.formatDecimal(entry.balance(),1,2)}"></td>
+                        </tr></tbody>
+                    </table>
+                </div>
+                <div th:if="${type == 'monthly'}">
+                    <div class="small text-muted d-md-none mb-2">Swipe each table to see all statement columns.</div>
+                    <h5 class="statement-section">Outstanding Invoices at Month-End</h5>
+                    <div class="small text-muted mb-2">Includes unpaid earlier months. Fully settled invoices at this statement date are omitted.</div>
+                    <div class="table-responsive"><table class="table statement-table align-middle"><thead><tr><th>Date</th><th>Invoice</th><th>LPO / Reference</th><th>Due Date</th><th class="text-end">Invoice</th><th class="text-end">Paid to Date</th><th class="text-end">Outstanding</th></tr></thead><tbody>
+                        <tr th:if="${#lists.isEmpty(statement.outstandingInvoices())}"><td colspan="7" class="text-muted text-center">No unpaid invoices at month-end.</td></tr>
+                        <tr th:each="invoice : ${statement.outstandingInvoices()}"><td class="text-nowrap" th:text="${#temporals.format(invoice.date(),'dd-MM-yyyy')}"></td><td th:text="${invoice.invoiceNo()}"></td><td th:text="${invoice.reference() ?: '-'}"></td><td th:text="${invoice.dueDate() == null ? '-' : #temporals.format(invoice.dueDate(),'dd-MM-yyyy')}"></td><td class="text-end" th:text="${#numbers.formatDecimal(invoice.total(),1,2)}"></td><td class="text-end" th:text="${#numbers.formatDecimal(invoice.paid(),1,2)}"></td><td class="text-end fw-semibold" th:text="${#numbers.formatDecimal(invoice.balance(),1,2)}"></td></tr>
+                    </tbody></table></div>
+                    <details class="account-extra mt-3"><summary>Payments Received During Month</summary>
+                    <div class="table-responsive"><table class="table statement-table align-middle"><thead><tr><th>Receive Date</th><th>Receipt</th><th>Method</th><th>Invoice Allocation / Reference</th><th>Cheque Details</th><th class="text-end">Received</th></tr></thead><tbody>
+                        <tr th:if="${#lists.isEmpty(statement.receipts())}"><td colspan="6" class="text-muted text-center">No payments received during this month.</td></tr>
+                        <tr th:each="receipt : ${statement.receipts()}"><td class="text-nowrap" th:text="${#temporals.format(receipt.date(),'dd-MM-yyyy')}"></td><td class="statement-reference" th:text="${receipt.reference()}"></td><td th:text="${receipt.method() == null ? '-' : #strings.replace(receipt.method().name(),'_',' ')}"></td><td class="statement-details"><div th:text="${receipt.allocations()}"></div><div class="small text-muted" th:text="${receipt.note()}"></div></td><td th:text="${receipt.chequeNumber() == null ? '-' : receipt.chequeNumber() + ' / ' + (receipt.chequeDate() == null ? '-' : #temporals.format(receipt.chequeDate(),'dd-MM-yyyy'))}"></td><td class="text-end text-success fw-semibold" th:text="${#numbers.formatDecimal(receipt.amount(),1,2)}"></td></tr>
+                    </tbody></table></div>
+                    </details>
+                    <details class="account-extra mt-3"><summary>Outstanding Ageing (From Due Date)</summary>
+                    <div class="small text-muted mb-2">Invoice date is used where no due date is set.</div>
+                    <div class="table-responsive"><table class="table statement-table text-center"><thead><tr><th>Not Due</th><th>1-30 Days</th><th>31-60 Days</th><th>61-90 Days</th><th>Over 90 Days</th></tr></thead><tbody><tr><td th:each="amount : ${statement.aging()}" th:text="${#numbers.formatDecimal(amount,1,2)}"></td></tr></tbody></table></div>
+                    </details>
+                </div>
+                <div class="small text-muted border-top pt-3 mt-3">Balances are calculated as at the statement date. Later receipts are excluded. Cheque receipt does not confirm bank clearance. Please quote your customer name and invoice/statement reference when paying.</div>
+            </section>
+        </div></div>
+    </main>
+</div>
+<div class="modal fade" id="statementPaymentModal" tabindex="-1" aria-labelledby="statementPaymentTitle" aria-hidden="true"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+    <form id="statementPaymentForm" method="post" th:action="@{/customer-statements/collect}">
+        <input type="hidden" name="customerId" th:value="${customerId}"><input type="hidden" name="type" th:value="${type}"><input type="hidden" name="month" th:value="${month}"><input type="hidden" name="fromDate" th:value="${fromDate}"><input type="hidden" name="toDate" th:value="${toDate}"><input type="hidden" name="collectionToken" th:value="${collectionToken}">
+        <div class="modal-header"><h5 id="statementPaymentTitle" class="modal-title">Receive Customer Payment</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+        <div class="modal-body"><div class="alert alert-light border small">Current collectible balance: <strong id="currentCollectible" th:attr="data-total=${collectibleTotal}" th:text="${#numbers.formatDecimal(collectibleTotal,1,2)}"></strong>. Historical closing balance may differ if later payments were received.</div>
+            <label for="paymentInvoice" class="form-label">Apply Payment To</label><select id="paymentInvoice" name="saleId" class="form-select mb-3"><option value="">Total account - oldest unpaid invoices first</option><option th:each="invoice : ${collectible}" th:value="${invoice.id()}" th:attr="data-due=${invoice.balance()}" th:text="${invoice.invoiceNo()} + ' | Due ' + ${invoice.balance()}"></option></select>
+            <div class="row g-3">
+                <div class="col-sm-6"><label for="statementReceiveDate" class="form-label">Receive Date *</label><input id="statementReceiveDate" name="receiveDate" type="date" class="form-control" th:value="${today}" th:max="${today}" required></div>
+                <div class="col-sm-6"><label for="statementAmount" class="form-label">Amount *</label><input id="statementAmount" name="amount" type="number" min="0.01" step="0.01" class="form-control" th:max="${collectibleTotal}" required></div>
+                <div class="col-12"><label for="statementPaymentMethod" class="form-label">Payment Method *</label><select id="statementPaymentMethod" name="paymentMethod" class="form-select"><option th:each="method : ${paymentMethods}" th:value="${method}" th:selected="${(type == 'monthly' and method.name() == 'CHEQUE') or (type != 'monthly' and method.name() == 'CASH')}" th:text="${#strings.replace(method.name(),'_',' ')}"></option></select></div>
+                <div class="col-sm-6 statement-cheque"><label for="statementChequeNumber" class="form-label">Cheque Number *</label><input id="statementChequeNumber" name="chequeNumber" class="form-control" maxlength="80"></div>
+                <div class="col-sm-6 statement-cheque"><label for="statementChequeDate" class="form-label">Cheque Date *</label><input id="statementChequeDate" name="chequeDate" type="date" class="form-control"></div>
+                <div class="col-12"><label for="statementPaymentNote" class="form-label">Bank / Receipt Reference</label><input id="statementPaymentNote" name="note" class="form-control" th:maxlength="${type == 'monthly' ? 200 : 250}" placeholder="Transfer reference or optional note"></div>
+            </div>
+            <div class="small text-muted mt-3">For monthly statements, total-account payments can settle earlier unpaid months through the selected statement month.</div>
+        </div>
+        <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button><button id="statementSavePayment" type="submit" class="btn btn-success">Record Payment</button></div>
+    </form>
+</div></div></div>
+<div th:replace="~{fragments/commonscripts :: commonscripts}"></div>
+<link rel="stylesheet" href="/resources/css/customer-statement.css">
+<script src="/resources/js/select2.min.js"></script>
+<script src="/resources/js/customer-statement.js"></script>
+</body>
+</html>

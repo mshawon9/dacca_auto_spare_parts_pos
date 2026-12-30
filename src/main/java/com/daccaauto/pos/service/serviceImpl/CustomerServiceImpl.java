@@ -37,6 +37,7 @@ public class CustomerServiceImpl implements CustomerService {
         entity.setActive(request.getActive() == null || request.getActive());
         entity.setAlwaysCredit(Boolean.TRUE.equals(request.getAlwaysCredit()));
         entity.setDefaultCreditDays(request.getDefaultCreditDays());
+        entity.setDefaultVatMode(request.getDefaultVatMode());
         return map(customerRepository.save(entity));
     }
 
@@ -58,6 +59,7 @@ public class CustomerServiceImpl implements CustomerService {
         entity.setActive(request.getActive() == null || request.getActive());
         entity.setAlwaysCredit(Boolean.TRUE.equals(request.getAlwaysCredit()));
         entity.setDefaultCreditDays(request.getDefaultCreditDays());
+        entity.setDefaultVatMode(request.getDefaultVatMode());
         return map(customerRepository.save(entity));
     }
 
@@ -85,7 +87,8 @@ public class CustomerServiceImpl implements CustomerService {
             entity.getTrnNumber(),
             entity.isActive(),
             entity.isAlwaysCredit(),
-            entity.getDefaultCreditDays()
+            entity.getDefaultCreditDays(),
+            entity.getDefaultVatMode()
         );
     }
 

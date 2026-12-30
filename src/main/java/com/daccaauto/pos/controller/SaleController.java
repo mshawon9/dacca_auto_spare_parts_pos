@@ -117,6 +117,11 @@ public class SaleController {
         return saleService.searchProducts(keyword, storeId, customerId);
     }
 
+    @GetMapping("/customer-preference") @ResponseBody
+    public SaleService.CustomerPreference customerPreference(@RequestParam Long customerId) {
+        return saleService.customerPreference(customerId);
+    }
+
     @GetMapping("/product-info")
     @ResponseBody
     public SaleProductOption productInfo(@RequestParam Long productId,

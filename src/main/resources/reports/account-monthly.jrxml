@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+ xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd"
+ name="account_monthly" pageWidth="595" pageHeight="842" columnWidth="555" leftMargin="20" rightMargin="20" topMargin="20" bottomMargin="20" whenNoDataType="AllSectionsNoDetail">
+    <style name="Base" isDefault="true" fontName="SansSerif" fontSize="9" forecolor="#243746"/>
+    <parameter name="REPORT_TITLE" class="java.lang.String"/><parameter name="P_CUSTOMER_NAME" class="java.lang.String"/><parameter name="P_CUSTOMER_ADDRESS" class="java.lang.String"/><parameter name="P_CUSTOMER_TRN" class="java.lang.String"/>
+    <parameter name="P_PERIOD" class="java.lang.String"/><parameter name="P_AS_OF" class="java.lang.String"/><parameter name="P_GENERATED" class="java.lang.String"/><parameter name="P_STATEMENT_NO" class="java.lang.String"/>
+    <parameter name="P_OPENING" class="java.math.BigDecimal"/><parameter name="P_INVOICED" class="java.math.BigDecimal"/><parameter name="P_RECEIVED" class="java.math.BigDecimal"/><parameter name="P_CLOSING" class="java.math.BigDecimal"/>
+    <parameter name="P_AGING_0" class="java.math.BigDecimal"/><parameter name="P_AGING_1" class="java.math.BigDecimal"/><parameter name="P_AGING_2" class="java.math.BigDecimal"/><parameter name="P_AGING_3" class="java.math.BigDecimal"/><parameter name="P_AGING_4" class="java.math.BigDecimal"/>
+    <field name="section" class="java.lang.String"/><field name="entryDate" class="java.lang.String"/><field name="reference" class="java.lang.String"/><field name="details" class="java.lang.String"/><field name="method" class="java.lang.String"/>
+    <field name="debit" class="java.math.BigDecimal"/><field name="credit" class="java.math.BigDecimal"/><field name="balance" class="java.math.BigDecimal"/>
+    <group name="Section" isReprintHeaderOnEachPage="true">
+        <groupExpression><![CDATA[$F{section}]]></groupExpression>
+        <groupHeader><band height="25"><textField><reportElement mode="Opaque" backcolor="#EAF0F5" x="0" y="3" width="555" height="22"/><box leftPadding="4"/><textElement verticalAlignment="Middle"><font size="10" isBold="true"/></textElement><textFieldExpression><![CDATA[$F{section}]]></textFieldExpression></textField></band></groupHeader>
+    </group>
+    <title><band height="181">
+        <staticText><reportElement x="0" y="0" width="555" height="29"/><textElement><font size="22" isBold="true"/></textElement><text><![CDATA[DACCA AUTO SPARE PARTS LLC]]></text></staticText>
+        <staticText><reportElement x="0" y="33" width="555" height="14"/><textElement><font size="9"/></textElement><text><![CDATA[Industrial Area 1, BMW Road, Sharjah, United Arab Emirates]]></text></staticText>
+        <staticText><reportElement x="0" y="48" width="555" height="14"/><textElement><font size="9"/></textElement><text><![CDATA[Email: daccaautoparts@yahoo.com   Phone: 065394489]]></text></staticText>
+        <staticText><reportElement x="0" y="63" width="555" height="14"/><textElement><font size="9"/></textElement><text><![CDATA[TRN: 100341286100003]]></text></staticText>
+        <textField><reportElement mode="Opaque" backcolor="#193B56" forecolor="#FFFFFF" x="0" y="85" width="555" height="28"/><textElement textAlignment="Center" verticalAlignment="Middle"><font size="13" isBold="true"/></textElement><textFieldExpression><![CDATA[$P{REPORT_TITLE}]]></textFieldExpression></textField>
+        <textField><reportElement x="0" y="123" width="320" height="18"/><textElement><font size="11" isBold="true"/></textElement><textFieldExpression><![CDATA[$P{P_CUSTOMER_NAME}]]></textFieldExpression></textField>
+        <textField isBlankWhenNull="true"><reportElement x="0" y="143" width="320" height="28"/><textElement><font size="8"/></textElement><textFieldExpression><![CDATA[($P{P_CUSTOMER_ADDRESS} == null ? "" : $P{P_CUSTOMER_ADDRESS}) + ($P{P_CUSTOMER_TRN} == null ? "" : "\nCustomer TRN: " + $P{P_CUSTOMER_TRN})]]></textFieldExpression></textField>
+        <textField><reportElement x="330" y="123" width="225" height="16"/><textElement textAlignment="Right"><font size="8" isBold="true"/></textElement><textFieldExpression><![CDATA[$P{P_STATEMENT_NO}]]></textFieldExpression></textField>
+        <textField><reportElement x="330" y="141" width="225" height="16"/><textElement textAlignment="Right"><font size="8"/></textElement><textFieldExpression><![CDATA[$P{P_PERIOD}]]></textFieldExpression></textField>
+        <textField><reportElement x="330" y="159" width="225" height="16"/><textElement textAlignment="Right"><font size="8"/></textElement><textFieldExpression><![CDATA["Generated: " + $P{P_GENERATED} + " | AED"]]></textFieldExpression></textField>
+    </band></title>
+    <columnHeader><band height="24">
+        <staticText><reportElement x="3" y="4" width="57" height="16"/><textElement><font size="8" isBold="true"/></textElement><text><![CDATA[Date]]></text></staticText>
+        <staticText><reportElement x="63" y="4" width="87" height="16"/><textElement><font size="8" isBold="true"/></textElement><text><![CDATA[Invoice No.]]></text></staticText>
+        <staticText><reportElement x="153" y="4" width="171" height="16"/><textElement><font size="8" isBold="true"/></textElement><text><![CDATA[LPO / Due Date]]></text></staticText>
+        <staticText><reportElement x="327" y="4" width="71" height="16"/><textElement textAlignment="Right"><font size="8" isBold="true"/></textElement><text><![CDATA[Invoice]]></text></staticText>
+        <staticText><reportElement x="404" y="4" width="71" height="16"/><textElement textAlignment="Right"><font size="8" isBold="true"/></textElement><text><![CDATA[Paid to Date]]></text></staticText>
+        <staticText><reportElement x="481" y="4" width="71" height="16"/><textElement textAlignment="Right"><font size="8" isBold="true"/></textElement><text><![CDATA[Outstanding]]></text></staticText>
+    </band></columnHeader>
+    <detail><band height="34" splitType="Stretch">
+        <textField textAdjust="StretchHeight"><reportElement stretchType="RelativeToTallestObject" x="0" y="0" width="60" height="34"/><box padding="4"><bottomPen lineWidth="0.3" lineColor="#DBE2E8"/></box><textElement><font size="8"/></textElement><textFieldExpression><![CDATA[$F{entryDate}]]></textFieldExpression></textField>
+        <textField textAdjust="StretchHeight"><reportElement stretchType="RelativeToTallestObject" x="60" y="0" width="90" height="34"/><box padding="4"><bottomPen lineWidth="0.3" lineColor="#DBE2E8"/></box><textElement><font size="8"/></textElement><textFieldExpression><![CDATA[$F{reference}]]></textFieldExpression></textField>
+        <textField textAdjust="StretchHeight"><reportElement stretchType="RelativeToTallestObject" x="150" y="0" width="174" height="34"/><box padding="4"><bottomPen lineWidth="0.3" lineColor="#DBE2E8"/></box><textElement><font size="8"/></textElement><textFieldExpression><![CDATA[$F{details}]]></textFieldExpression></textField>
+        <textField pattern="#,##0.00" isBlankWhenNull="true"><reportElement stretchType="RelativeToTallestObject" x="324" y="0" width="77" height="34"/><box padding="4"><bottomPen lineWidth="0.3" lineColor="#DBE2E8"/></box><textElement textAlignment="Right"><font size="9"/></textElement><textFieldExpression><![CDATA[$F{debit}]]></textFieldExpression></textField>
+        <textField pattern="#,##0.00" isBlankWhenNull="true"><reportElement stretchType="RelativeToTallestObject" forecolor="#24734C" x="401" y="0" width="77" height="34"/><box padding="4"><bottomPen lineWidth="0.3" lineColor="#DBE2E8"/></box><textElement textAlignment="Right"><font size="9"/></textElement><textFieldExpression><![CDATA[$F{credit}]]></textFieldExpression></textField>
+        <textField pattern="#,##0.00" isBlankWhenNull="true"><reportElement stretchType="RelativeToTallestObject" x="478" y="0" width="77" height="34"/><box padding="4"><bottomPen lineWidth="0.3" lineColor="#DBE2E8"/></box><textElement textAlignment="Right"><font size="9" isBold="true"/></textElement><textFieldExpression><![CDATA[$F{balance}]]></textFieldExpression></textField>
+    </band></detail>
+    <pageFooter><band height="24"><textField><reportElement x="0" y="5" width="450" height="16"/><textElement><font size="7"/></textElement><textFieldExpression><![CDATA[$P{P_STATEMENT_NO} + " | As at " + $P{P_AS_OF} + " | AED"]]></textFieldExpression></textField><textField><reportElement x="455" y="5" width="100" height="16"/><textElement textAlignment="Right"><font size="8"/></textElement><textFieldExpression><![CDATA["Page " + $V{PAGE_NUMBER}]]></textFieldExpression></textField></band></pageFooter>
+    <summary><band height="58" splitType="Prevent">
+        <staticText><reportElement x="260" y="8" width="210" height="18"/><textElement textAlignment="Right"><font size="10" isBold="true"/></textElement><text><![CDATA[Total outstanding (AED)]]></text></staticText>
+        <textField pattern="#,##0.00"><reportElement x="478" y="8" width="77" height="18"/><textElement textAlignment="Right"><font size="11" isBold="true"/></textElement><textFieldExpression><![CDATA[$P{P_CLOSING}]]></textFieldExpression></textField>
+        <staticText><reportElement x="0" y="34" width="555" height="24"/><textElement><font size="7"/></textElement><text><![CDATA[Balances are as at the statement date; later receipts are excluded.
+Please quote your customer name and statement/invoice reference with your remittance.]]></text></staticText>
+    </band></summary>
+</jasperReport>

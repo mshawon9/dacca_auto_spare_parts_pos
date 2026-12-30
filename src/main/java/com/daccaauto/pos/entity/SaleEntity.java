@@ -86,6 +86,14 @@ public class SaleEntity extends BaseEntity {
     @Column(length = 250)
     private String note;
 
+    @Column(precision = 19, scale = 2)
+    private BigDecimal returnedTotal;
+    @Column(precision = 19, scale = 2)
+    private BigDecimal returnedVat;
+    private java.time.OffsetDateTime lastAmendedAt;
+    public BigDecimal getReturnedTotal() { return returnedTotal == null ? BigDecimal.ZERO : returnedTotal; }
+    public BigDecimal getReturnedVat() { return returnedVat == null ? BigDecimal.ZERO : returnedVat; }
+
     @OneToMany(mappedBy = "sale", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<SaleLineEntity> lines = new ArrayList<>();
 }

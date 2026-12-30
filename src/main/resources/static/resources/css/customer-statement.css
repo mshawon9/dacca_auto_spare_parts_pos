@@ -1,0 +1,27 @@
+.statement-preview { background: var(--bs-body-bg); border: 1px solid var(--bs-border-color); padding: 1.5rem; border-radius: .6rem; margin-bottom: 1.5rem; }
+.statement-company { display: flex; justify-content: space-between; gap: 1rem; padding-bottom: 1rem; border-bottom: 3px solid #193b56; font-size: .8rem; }
+.statement-company h4 { color: #193b56; font-weight: 700; }
+.statement-recipient { padding: 1rem 0; }
+.statement-total { height: 100%; padding: .8rem; background: var(--bs-tertiary-bg); border: 1px solid var(--bs-border-color); border-radius: .4rem; }
+.statement-total span { display: block; font-size: .75rem; color: var(--bs-secondary-color); }
+.statement-total strong { display: block; font-size: 1.25rem; font-variant-numeric: tabular-nums; }
+.statement-balance { border-color: #193b56; }
+.statement-section { font-size: 1rem; color: #193b56; font-weight: 700; }
+.statement-table { font-size: .85rem; font-variant-numeric: tabular-nums; }
+.statement-table th { color: #193b56; background: var(--bs-tertiary-bg); white-space: nowrap; }
+.statement-table td { padding-block: .65rem; }
+.statement-reference { min-width: 95px; max-width: 155px; overflow-wrap: anywhere; }
+.statement-details { min-width: 160px; overflow-wrap: anywhere; }
+@media (max-width: 767.98px) {
+    .statement-preview { padding: .85rem; }
+    .statement-company { flex-direction: column; }
+    .statement-company h4 { font-size: 1.1rem; }
+    .statement-total { padding: .6rem; }
+    .statement-total strong { font-size: 1.05rem; }
+}
+.account-balance { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1rem; border: 1px solid #193b56; border-radius: .5rem; }
+.account-balance > .small { max-width: 24rem; }
+.account-extra { border: 1px solid var(--bs-border-color); border-radius: .4rem; padding: .75rem; }
+.account-extra > summary { cursor: pointer; font-weight: 600; color: var(--bs-body-color); }
+@media (max-width: 575.98px) { .account-balance { flex-direction: column; align-items: flex-start; } }
+

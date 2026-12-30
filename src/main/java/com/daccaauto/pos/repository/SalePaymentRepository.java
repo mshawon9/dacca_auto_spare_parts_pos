@@ -9,6 +9,7 @@ import java.time.LocalDate;
 import java.util.List;
 
 public interface SalePaymentRepository extends JpaRepository<SalePaymentEntity, Long> {
+    List<SalePaymentEntity> findByCollectionReference(String reference);
 
     List<SalePaymentEntity> findBySaleIdOrderByReceiveDateDescIdDesc(Long saleId);
 

@@ -82,7 +82,7 @@ public class SaleReportController {
                              Model model) {
         LocalDate today = LocalDate.now();
         StatementRange range = resolveRange(statementType, date, month, today);
-        boolean creditOnly = "credit".equalsIgnoreCase(statementType);
+        boolean creditOnly = outstandingStatement(statementType, customerId);
 
         Page<SaleHistoryRow> salePage = saleReportService.search(
             null,
@@ -104,7 +104,7 @@ public class SaleReportController {
         model.addAttribute("customerId", customerId);
         model.addAttribute("creditOnly", creditOnly);
         model.addAttribute("customers", customerRepository.findAll(Sort.by(Sort.Direction.ASC, "name")));
-        model.addAttribute("pageTitle", "Sale Statements");
+        model.addAttribute("pageTitle", "Sales Reports");
         return "sale/statements";
     }
 
@@ -130,7 +130,7 @@ public class SaleReportController {
                                                        @RequestParam(required = false) String month,
                                                        @RequestParam(required = false) Long customerId) throws IOException {
         StatementRange range = resolveRange(statementType, date, month, LocalDate.now());
-        boolean creditOnly = "credit".equalsIgnoreCase(statementType);
+        boolean creditOnly = outstandingStatement(statementType, customerId);
         List<SaleHistoryRow> sales = saleReportService.search(
                 null,
                 range.fromDate(),
@@ -158,7 +158,7 @@ public class SaleReportController {
                                                      @RequestParam(required = false) String month,
                                                      @RequestParam(required = false) Long customerId) {
         StatementRange range = resolveRange(statementType, date, month, LocalDate.now());
-        boolean creditOnly = "credit".equalsIgnoreCase(statementType);
+        boolean creditOnly = outstandingStatement(statementType, customerId);
         List<SaleHistoryRow> sales = saleReportService.search(
                 null,
                 range.fromDate(),
@@ -245,6 +245,13 @@ public class SaleReportController {
         return new StatementRange(selectedDate, selectedDate, selectedDate, YearMonth.from(selectedDate).toString());
     }
 
+    private boolean outstandingStatement(String type, Long customerId) {
+        if ("credit".equalsIgnoreCase(type)) return true;
+        if (customerId == null || "daily".equalsIgnoreCase(type)) return false;
+        return customerRepository.findById(customerId).map(CustomerEntity::isAlwaysCredit).orElse(false)
+            || saleReportService.hasCreditSales(customerId);
+    }
+
     private record StatementRange(LocalDate fromDate, LocalDate toDate, LocalDate selectedDate, String selectedMonth) {
     }
 
@@ -278,7 +285,7 @@ public class SaleReportController {
             rowIndex++;
 
             Row header = sheet.createRow(rowIndex++);
-            String[] headers = {"Invoice", "Date", "Customer", "Type", "Pay By", "Subtotal", "VAT", "Total", "Paid", "Balance"};
+            String[] headers = {"Invoice", "Date", "Customer", "LPO / Reference", "Pay By", "Subtotal", "VAT", "Total", "Paid", "Balance"};
             for (int i = 0; i < headers.length; i++) {
                 Cell cell = header.createCell(i);
                 cell.setCellValue(headers[i]);
@@ -290,7 +297,7 @@ public class SaleReportController {
                 row.createCell(0).setCellValue(sale.invoiceNo());
                 row.createCell(1).setCellValue(sale.saleDate() == null ? "" : sale.saleDate().toString());
                 row.createCell(2).setCellValue(sale.customerName());
-                row.createCell(3).setCellValue(sale.saleType().name());
+                row.createCell(3).setCellValue(sale.reference() == null ? "" : sale.reference());
                 row.createCell(4).setCellValue(sale.paymentMethod().name());
                 row.createCell(5).setCellValue(toDouble(sale.subTotal()));
                 row.createCell(6).setCellValue(toDouble(sale.vatAmount()));

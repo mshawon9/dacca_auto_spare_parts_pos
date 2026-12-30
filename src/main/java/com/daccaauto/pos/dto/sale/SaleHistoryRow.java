@@ -21,6 +21,8 @@ public record SaleHistoryRow(
     BigDecimal vatAmount,
     BigDecimal total,
     BigDecimal paidAmount,
-    BigDecimal balanceDue
+    BigDecimal balanceDue,
+    String reference,
+    BigDecimal returnedTotal
 ) {
 }

@@ -88,8 +88,10 @@ public class CreditCollectionServiceImpl implements CreditCollectionService {
 
     @Override
     public void collect(Long saleId, CreditCollectionRequest request) {
-        SaleEntity sale = saleRepository.findById(saleId)
+        var receipt = com.daccaauto.pos.service.CreditReceiptValidation.validate(request);
+        SaleEntity sale = saleRepository.findForUpdate(saleId)
             .orElseThrow(() -> new ResourceNotFoundException("Sale not found: " + saleId));
+        if (sale.getSaleDate().isAfter(receipt.date())) throw new DuplicateResourceException("Payment receive date cannot be before the invoice date.");
         BigDecimal balanceDue = money(sale.getBalanceDue());
         if (balanceDue.compareTo(BigDecimal.ZERO) <= 0) {
             throw new DuplicateResourceException("This invoice has no due balance.");
@@ -142,6 +144,7 @@ public class CreditCollectionServiceImpl implements CreditCollectionService {
 
     @Override
     public void collectMonthlyStatement(Long customerId, YearMonth statementMonth, CreditCollectionRequest request) {
+        var receipt = com.daccaauto.pos.service.CreditReceiptValidation.validate(request);
         if (customerId == null) {
             throw new DuplicateResourceException("Customer is required for monthly statement collection.");
         }
@@ -158,7 +161,7 @@ public class CreditCollectionServiceImpl implements CreditCollectionService {
             customerId,
             month.atDay(1),
             month.atEndOfMonth()
-        );
+        ).stream().filter(sale -> !sale.getSaleDate().isAfter(receipt.date())).toList();
         BigDecimal totalDue = monthlySales.stream()
             .map(sale -> money(sale.getBalanceDue()))
             .reduce(BigDecimal.ZERO.setScale(PRICE_SCALE), BigDecimal::add);
@@ -227,8 +230,8 @@ public class CreditCollectionServiceImpl implements CreditCollectionService {
         payment.setReceiveDate(receiveDate);
         payment.setAmount(amount);
         payment.setPaymentMethod(paymentMethod);
-        payment.setChequeDate(chequeDate);
-        payment.setChequeNumber(trimToNull(chequeNumber));
+        payment.setChequeDate(paymentMethod == PaymentMethod.CHEQUE ? chequeDate : null);
+        payment.setChequeNumber(paymentMethod == PaymentMethod.CHEQUE ? trimToNull(chequeNumber) : null);
         payment.setCollectionReference(collectionReference);
         payment.setNote(trimToNull(note));
         salePaymentRepository.save(payment);

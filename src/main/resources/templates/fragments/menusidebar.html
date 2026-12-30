@@ -14,6 +14,7 @@
                         <i class="nav-icon bi bi-lightning-charge"></i><p>Regular Work<i class="nav-arrow bi bi-chevron-right"></i></p>
                     </a>
                     <ul id="sidebar-daily" class="nav nav-treeview">
+                        <li class="nav-item"><a th:href="@{/customer-statements}" class="nav-link"><i class="nav-icon bi bi-wallet2"></i><p>Customer Accounts</p></a></li>
                         <li class="nav-item"><a th:href="@{/sales/create}" class="nav-link"><i class="nav-icon bi bi-cart-check"></i><p>Sale Entry</p></a></li>
                         <li class="nav-item"><a th:href="@{/purchase-orders/create}" class="nav-link"><i class="nav-icon bi bi-receipt"></i><p>Purchase Entry</p></a></li>
                         <li class="nav-item"><a th:href="@{/products}" class="nav-link"><i class="nav-icon bi bi-boxes"></i><p>Products</p></a></li>
@@ -25,14 +26,12 @@
                 </li>
                 <li class="nav-item" data-menu-group="reports">
                     <a href="#" class="nav-link" aria-expanded="false" aria-controls="sidebar-reports">
-                        <i class="nav-icon bi bi-journal-text"></i><p>History &amp; Collections<i class="nav-arrow bi bi-chevron-right"></i></p>
+                        <i class="nav-icon bi bi-journal-text"></i><p>History &amp; Reports<i class="nav-arrow bi bi-chevron-right"></i></p>
                     </a>
                     <ul id="sidebar-reports" class="nav nav-treeview">
                         <li class="nav-item"><a th:href="@{/sales/history}" class="nav-link"><i class="nav-icon bi bi-clock-history"></i><p>Sale History</p></a></li>
                         <li class="nav-item"><a th:href="@{/purchase-orders}" class="nav-link"><i class="nav-icon bi bi-receipt-cutoff"></i><p>Purchase Orders</p></a></li>
-                        <li class="nav-item"><a th:href="@{/credit-collections}" class="nav-link"><i class="nav-icon bi bi-cash-coin"></i><p>Credit Collection</p></a></li>
-                        <li class="nav-item"><a th:href="@{/customer-ledgers}" class="nav-link"><i class="nav-icon bi bi-journal-text"></i><p>Customer Ledger</p></a></li>
-                        <li class="nav-item"><a th:href="@{/sales/statements}" class="nav-link"><i class="nav-icon bi bi-file-earmark-text"></i><p>Sale Statements</p></a></li>
+                        <li class="nav-item"><a th:href="@{/sales/statements}" class="nav-link"><i class="nav-icon bi bi-file-earmark-text"></i><p>Sales Reports</p></a></li>
                     </ul>
                 </li>
                 <li class="nav-item" data-menu-group="configuration">

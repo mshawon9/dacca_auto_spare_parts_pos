@@ -16,6 +16,7 @@ $(function () {
         $('#defaultCreditDays').val('');
         $('#active').prop('checked', true);
         $('#alwaysCredit').prop('checked', false);
+        $('#defaultVatMode').val('INCLUSIVE');
     });
 
     $('.btn-customer-edit').on('click', function () {
@@ -32,6 +33,7 @@ $(function () {
         $('#defaultCreditDays').val($btn.data('default-credit-days') || '');
         $('#active').prop('checked', String($btn.data('active')) === 'true');
         $('#alwaysCredit').prop('checked', String($btn.data('always-credit')) === 'true');
+        $('#defaultVatMode').val($btn.data('vat-mode') || 'INCLUSIVE');
     });
 
     $('.btn-customer-details').on('click', function () {
