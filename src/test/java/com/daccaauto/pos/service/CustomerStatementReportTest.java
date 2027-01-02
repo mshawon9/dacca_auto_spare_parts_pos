@@ -62,6 +62,10 @@ class CustomerStatementReportTest {
                 String text = text(print); assertTrue(text.contains("DACCA AUTO SPARE PARTS LLC"));
                 if (type.equals("monthly")) {
                     assertTrue(text.contains("Outstanding Invoices at Month-End"));
+                    assertTrue(text.contains("LPO / REF")); assertTrue(text.contains("LPO-1"));
+                    assertFalse(text.contains("Due Date")); assertFalse(text.contains("Due:"));
+                    assertFalse(text.contains("04-02-2020")); assertFalse(text.contains("14-02-2020"));
+                    assertTrue(html.contains("<th>LPO / REF</th>")); assertFalse(html.contains("<th>Due Date</th>"));
                     assertTrue(text.contains("05-01-2020")); assertTrue(text.contains("15-01-2020"));
                     assertTrue(text.contains("Total outstanding (AED)")); assertTrue(text.contains("400.00"));
                     for (String excluded : List.of("Payments Received", "123456", "Cheque received", "OUTSTANDING AGEING", "OPENING BALANCE", "INVOICED THIS PERIOD", "PAYMENTS THIS PERIOD", "CLOSING BALANCE"))

@@ -28,7 +28,7 @@
     <columnHeader><band height="24">
         <staticText><reportElement x="3" y="4" width="57" height="16"/><textElement><font size="8" isBold="true"/></textElement><text><![CDATA[Date]]></text></staticText>
         <staticText><reportElement x="63" y="4" width="87" height="16"/><textElement><font size="8" isBold="true"/></textElement><text><![CDATA[Invoice No.]]></text></staticText>
-        <staticText><reportElement x="153" y="4" width="171" height="16"/><textElement><font size="8" isBold="true"/></textElement><text><![CDATA[LPO / Due Date]]></text></staticText>
+        <staticText><reportElement x="153" y="4" width="171" height="16"/><textElement><font size="8" isBold="true"/></textElement><text><![CDATA[LPO / REF]]></text></staticText>
         <staticText><reportElement x="327" y="4" width="71" height="16"/><textElement textAlignment="Right"><font size="8" isBold="true"/></textElement><text><![CDATA[Invoice]]></text></staticText>
         <staticText><reportElement x="404" y="4" width="71" height="16"/><textElement textAlignment="Right"><font size="8" isBold="true"/></textElement><text><![CDATA[Paid to Date]]></text></staticText>
         <staticText><reportElement x="481" y="4" width="71" height="16"/><textElement textAlignment="Right"><font size="8" isBold="true"/></textElement><text><![CDATA[Outstanding]]></text></staticText>

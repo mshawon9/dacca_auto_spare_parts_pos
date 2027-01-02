@@ -64,7 +64,7 @@ public class CustomerStatementController {
         List<Map<String, Object>> rows = new ArrayList<>();
         if (monthly) {
             for (var invoice : statement.outstandingInvoices()) rows.add(row("Outstanding Invoices at Month-End", date(invoice.date()), invoice.invoiceNo(),
-                "LPO: " + dash(invoice.reference()) + "\nDue: " + date(invoice.dueDate()), "", invoice.total(), invoice.paid(), invoice.balance()));
+                dash(invoice.reference()), "", invoice.total(), invoice.paid(), invoice.balance()));
             if (statement.outstandingInvoices().isEmpty()) rows.add(row("Outstanding Invoices at Month-End", "", "", "No unpaid invoices as at the statement date.", "", null, null, null));
         } else for (var entry : statement.entries()) rows.add(row("", date(entry.entryDate()), entry.reference(), entry.entryType() +
             (entry.description() == null ? "" : " | " + entry.description()) + cheque(entry.paymentMethod(), entry.chequeNumber(), entry.chequeDate()),
