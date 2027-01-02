@@ -192,8 +192,14 @@ are warnings, not automatic deductions from printed quantities.
 
 New Product shows the invoice description separately from the editable catalog
 name. Category and brand can use existing entries, approved suggestions, or
-Generic defaults. A short internal part number is previewed and can be regenerated
-or replaced. Alternative part numbers accept commas or one number per line (255
+Generic defaults. A readable internal reference is previewed from the catalog
+name, for example `EME-STK`, with `-2`, `-3` etc. when already used.
+It can be regenerated or replaced with a real manufacturer part number.
+The regular product form also accepts a blank part number and generates this
+reference on save. Clearing the field on edit preserves the existing number;
+renaming a product does not change its identity. Sale product labels omit the
+part number, but existing number-based search remains available.
+Alternative part numbers accept commas or one number per line (255
 characters total); SKU and position are in optional details. Creating a product
 explicitly adds it to the catalog immediately, but it creates no stock until the
 purchase is saved.

@@ -34,9 +34,8 @@ public class ProductUpdateRequest {
     @Digits(integer = 16, fraction = 3)
     private BigDecimal reorderLevel = BigDecimal.valueOf(2);
 
-    @NotBlank
     @Size(max = 100)
-    @Pattern(regexp = "^[A-Za-z0-9._/\\-]+$", message = "Part number cannot contain spaces")
+    @Pattern(regexp = "^[A-Za-z0-9._/\\-]*$", message = "Part number cannot contain spaces")
     private String partNumber;
 
     @Size(max = 255)

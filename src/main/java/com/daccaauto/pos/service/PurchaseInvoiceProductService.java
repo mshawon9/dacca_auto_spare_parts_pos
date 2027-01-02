@@ -52,18 +52,12 @@ public class PurchaseInvoiceProductService {
             .orElseThrow(() -> new com.daccaauto.pos.exception.ResourceNotFoundException("Category not found")).getName();
         String brand = brandId == null ? "GENERIC" : brandRepository.findById(brandId)
             .orElseThrow(() -> new com.daccaauto.pos.exception.ResourceNotFoundException("Brand not found")).getName();
-        return generatePartNumber(category, brand, name + (regenerate ? "#" + java.util.UUID.randomUUID() : ""),
-            productRepository::existsByNormalizedPartNumber);
+        String initial = generatePartNumber(category, brand, name, productRepository::existsByNormalizedPartNumber);
+        return regenerate ? generatePartNumber(category, brand, name,
+            candidate -> candidate.equals(initial.replace("-", "")) || productRepository.existsByNormalizedPartNumber(candidate)) : initial;
     }
 
     static String generatePartNumber(String category, String brand, String name, java.util.function.Predicate<String> exists) {
-        String seed = (category.strip() + "\n" + brand.strip() + "\n" + name.strip()).toUpperCase(java.util.Locale.ROOT);
-        for (int attempt = 0; attempt < 100; attempt++) {
-            var crc = new java.util.zip.CRC32();
-            crc.update((seed + "\n" + attempt).getBytes(java.nio.charset.StandardCharsets.UTF_8));
-            String candidate = String.format(java.util.Locale.ROOT, "PN%08X", crc.getValue());
-            if (!exists.test(candidate)) return candidate;
-        }
-        throw new com.daccaauto.pos.exception.DuplicateResourceException("Could not assign a part number. Enter one manually.");
+        return ProductPartNumbers.generate(name, category, candidate -> exists.test(candidate.replace("-", "")));
     }
 }

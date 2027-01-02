@@ -612,7 +612,7 @@ $(function () {
                 brandId: { required: true },
                 name: { required: true, maxlength: 200 },
                 partNumber: {
-                    required: true,
+                    required: false,
                     maxlength: 100,
                     pattern: /^[A-Za-z0-9._\/-]+$/
                 },

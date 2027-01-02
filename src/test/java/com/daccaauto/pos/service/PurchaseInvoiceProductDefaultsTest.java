@@ -27,7 +27,7 @@ class PurchaseInvoiceProductDefaultsTest {
             stub(BrandService.class, (method, args) -> { throw new AssertionError("Unexpected brand write"); }),
             stub(ProductCategoryService.class, (method, args) -> { throw new AssertionError("Unexpected category write"); }));
         String preview = service.suggestPartNumber("Emergency Sticker", null, null, false);
-        assertTrue(preview.matches("PN[0-9A-F]{8}")); assertNull(captured[0]);
+        assertEquals("EME-STK", preview); assertNull(captured[0]);
         assertNotEquals(preview, service.suggestPartNumber("Emergency Sticker", null, null, true));
         var request = new ProductCreateRequest(); request.setName("Emergency Sticker");
         request.setAlternativePartNumber("ALT-1, ALT-2");

@@ -54,6 +54,7 @@ class CategoryBrandIndependenceTest {
                 case "save" -> { saved[0] = (ProductEntity) args[0]; saved[0].setId(10L); yield saved[0]; }
                 case "findById" -> Optional.of(saved[0]);
                 case "findAllById" -> List.of();
+                case "existsByNormalizedPartNumber" -> "EMESTK".equals(args[0]);
                 default -> false;
             }), empty(ProductSimilarityRepository.class),
             stub(ProductGroupRepository.class, (method, args) -> method.equals("save") ? args[0] : Optional.empty()),
@@ -67,6 +68,11 @@ class CategoryBrandIndependenceTest {
         update.setBarcode("BC-1"); update.setCategoryId(3L); update.setBrandId(4L);
         var result = service.update(10L, update);
         assertEquals(3L, result.categoryId()); assertEquals(4L, result.brandId());
+        create.setName("Emergency Sticker"); create.setPartNumber("");
+        var generated = service.create(create);
+        assertEquals("EME-STK-2", generated.partNumber());
+        update.setName("Renamed Sticker"); update.setPartNumber("");
+        assertEquals("EME-STK-2", service.update(10L, update).partNumber());
     }
 
     @Test void categoryCreateAndEditNeverReadOrWriteBrandMappings() {

@@ -187,10 +187,11 @@
                                         </div>
 
                                         <div class="col-md-6">
-                                            <label for="partNumber" class="form-label">Part Number <span class="text-danger">*</span></label>
+                                            <label for="partNumber" class="form-label">Part Number <span class="text-muted small">(optional)</span></label>
                                             <input type="text" id="partNumber" th:field="*{partNumber}" class="form-control"
                                                    th:classappend="${#fields.hasErrors('partNumber')} ? ' is-invalid' : ''"
-                                                   placeholder="e.g. BP-1001">
+                                                   placeholder="Leave blank for automatic reference">
+                                            <div class="form-text">No part number? A readable reference is created from the name. On edit, blank keeps the existing number.</div>
                                             <div class="invalid-feedback" th:if="${#fields.hasErrors('partNumber')}" th:errors="*{partNumber}"></div>
                                         </div>
 

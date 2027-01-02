@@ -56,6 +56,10 @@ public class ProductServiceImpl implements ProductService {
 
 
         String partNumber = removePartNumberSpaces(request.getPartNumber());
+        if (partNumber == null || partNumber.isBlank()) {
+            partNumber = com.daccaauto.pos.service.ProductPartNumbers.generate(request.getName(), category.getName(),
+                candidate -> productRepository.existsByNormalizedPartNumber(normalizePartNumber(candidate)));
+        }
         String normalizedPartNumber = normalizePartNumber(partNumber);
 
         if (productRepository.existsByBrandIdAndNormalizedPartNumber(request.getBrandId(), normalizedPartNumber)) {
@@ -100,6 +104,13 @@ public class ProductServiceImpl implements ProductService {
 
 
         String partNumber = removePartNumberSpaces(request.getPartNumber());
+        if (partNumber == null || partNumber.isBlank()) {
+            partNumber = entity.getPartNumber();
+            if (partNumber == null || partNumber.isBlank()) {
+                partNumber = com.daccaauto.pos.service.ProductPartNumbers.generate(request.getName(), category.getName(),
+                    candidate -> productRepository.existsByNormalizedPartNumber(normalizePartNumber(candidate)));
+            }
+        }
         String normalizedPartNumber = normalizePartNumber(partNumber);
 
         if (productRepository.existsByBrandIdAndNormalizedPartNumberAndIdNot(

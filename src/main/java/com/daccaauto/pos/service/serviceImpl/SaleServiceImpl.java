@@ -576,8 +576,7 @@ public class SaleServiceImpl implements SaleService {
         return java.util.stream.Stream.of(
                 category,
                 name,
-                product.getBrand() == null ? null : "Brand: " + product.getBrand().getName(),
-                "Part: " + product.getPartNumber()
+                product.getBrand() == null ? null : "Brand: " + product.getBrand().getName()
             )
             .filter(value -> value != null && !value.isBlank())
             .collect(java.util.stream.Collectors.joining(" | "));
