@@ -7,15 +7,29 @@ import com.daccaauto.pos.exception.DuplicateResourceException;
 import com.daccaauto.pos.service.SaleMaintenanceService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DataAccessException;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import java.security.Principal;
 import java.util.Map;
 
-@Controller @RequestMapping("/sales") @RequiredArgsConstructor
+@Controller @RequestMapping("/sales") @RequiredArgsConstructor @Slf4j
 public class SaleMaintenanceController {
     private final SaleMaintenanceService maintenance;
+
+    @ExceptionHandler(DataAccessException.class)
+    @ResponseBody
+    public ResponseEntity<?> databaseError(DataAccessException failure) {
+        String reference = "SALE-" + java.util.UUID.randomUUID().toString().substring(0, 8).toUpperCase(java.util.Locale.ROOT);
+        log.error("Sale maintenance database failure [{}]", reference, failure);
+        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Map.of(
+            "error", "Could not save the invoice. Your changes are still on screen. Please report error reference " + reference + ".",
+            "reference", reference));
+    }
     @GetMapping("/{id}/manage")
     public String page(@PathVariable Long id, @RequestParam(defaultValue = "edit") String operation, Model model) {
         var sale = maintenance.view(id);

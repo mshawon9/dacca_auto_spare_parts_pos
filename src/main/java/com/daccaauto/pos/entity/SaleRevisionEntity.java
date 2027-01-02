@@ -12,8 +12,8 @@ public class SaleRevisionEntity extends BaseEntity {
     private SaleEntity sale;
     @Column(nullable = false, length = 100)
     private String changedBy;
-    @Lob @Column(nullable = false)
+    @Lob @Column(name = "before_snapshot", nullable = false, columnDefinition = "LONGTEXT", length = Integer.MAX_VALUE)
     private String beforeSnapshot;
-    @Lob @Column(nullable = false)
+    @Lob @Column(name = "after_snapshot", nullable = false, columnDefinition = "LONGTEXT", length = Integer.MAX_VALUE)
     private String afterSnapshot;
 }

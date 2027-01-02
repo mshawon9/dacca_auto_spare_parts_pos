@@ -60,10 +60,28 @@ Hibernate schema-update configuration to add the new return/audit tables and
 nullable customer VAT, returned amount/quantity, and amendment timestamp fields.
 No existing invoices, customers, payments or stock are deleted or backfilled.
 
+### Existing MySQL Audit Columns
+
+If editing fails with `Data too long for column 'after_snapshot'` (or
+`before_snapshot`), apply [the snapshot column upgrade](sql/expand-sale-revision-snapshots-mysql.sql)
+to the application's database after taking a backup:
+
+```sql
+ALTER TABLE sale_revisions
+    MODIFY COLUMN before_snapshot LONGTEXT NOT NULL,
+    MODIFY COLUMN after_snapshot LONGTEXT NOT NULL;
+```
+
+Both fields explicitly map to LONGTEXT for new installations. Existing databases
+need the upgrade SQL: Hibernate schema-update does not reliably widen existing
+LOB columns. The change preserves revision contents; snapshots must not be
+truncated or dropped to make an edit succeed. Deploy the updated application and
+retry the failed edit after the upgrade.
+
 Focused tests (no live database or payment provider):
 
 ```powershell
-mvn '-Dtest=SaleMaintenanceServiceTest,SaleCreditWorkflowTest,InvoiceMatchingQueryTest,SaleInvoiceReferenceTest' test
+mvn '-Dtest=SaleEditPersistenceTest,SaleMaintenanceErrorTest,SaleMaintenanceServiceTest,SaleCreditWorkflowTest,InvoiceMatchingQueryTest,SaleInvoiceReferenceTest' test
 $env:POS_TEST_NODE_MODULES = "$env:TEMP/pos-invoice-workflow-test/node_modules"
 $env:POS_TEST_BROWSER = "$env:ProgramFiles/Google/Chrome/Application/chrome.exe"
 node --test src/test/js/sale-maintenance.test.cjs
